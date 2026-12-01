@@ -1,0 +1,22 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="170" height="123" viewBox="0 0 170 123" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="&#208;&#159;&#208;&#184;&#208;&#186;&#209;&#129;&#208;&#181;&#208;&#187;&#209;&#140;&#208;&#189;&#208;&#190;&#208;&#181; &#209;&#129;&#209;&#130;&#208;&#181;&#208;&#186;&#208;&#187;&#208;&#190;" clip-path="url(#clip0_0_590)">
+<path id="Vector" d="M9.27273 0H160.727V3H165.364V6H170V117H165.364V120H160.727V123H9.27273V120H4.63636V117H0V6H4.63636V3H9.27273V0ZM12.3636 2H157.636V5H162.273V8H166.909V115H162.273V118H157.636V121H12.3636V118H7.72727V115H3.09091V8H7.72727V5H12.3636V2Z" fill-rule="evenodd" clip-rule="evenodd" fill="#357D64"/>
+<foreignObject x="-2.90909" y="-4" width="175.818" height="131"><div xmlns="http://www.w3.org/1999/xhtml" style="backdrop-filter:blur(3px);clip-path:url(#bgblur_1_0_590_clip_path);height:100%;width:100%"></div></foreignObject><path id="Vector_2" data-figma-bg-blur-radius="6" d="M12.3636 2H157.636V5H162.273V8H166.909V115H162.273V118H157.636V121H12.3636V118H7.72727V115H3.09091V8H7.72727V5H12.3636V2Z" fill="url(#paint0_linear_0_590)"/>
+<path id="Vector_3" d="M10.8182 2H159.182V4H10.8182V2Z" fill="white"/>
+<path id="Vector_4" d="M4.63636 6H7.72727V20H4.63636V6Z" fill="white"/>
+<path id="Vector_5" d="M157.636 113H160.727V117H157.636V113Z" fill="#91BDA8"/>
+<path id="Vector_6" d="M151.455 117H160.727V119H151.455V117Z" fill="#91BDA8"/>
+</g>
+<defs>
+<clipPath id="bgblur_1_0_590_clip_path" transform="translate(2.90909 4)"><path d="M12.3636 2H157.636V5H162.273V8H166.909V115H162.273V118H157.636V121H12.3636V118H7.72727V115H3.09091V8H7.72727V5H12.3636V2Z"/>
+</clipPath><linearGradient id="paint0_linear_0_590" x1="85" y1="2" x2="85" y2="121" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D8FFED" stop-opacity="0.97"/>
+<stop offset="0.44" stop-color="#A6E7CB" stop-opacity="0.9"/>
+<stop offset="0.46" stop-color="#83CCAF" stop-opacity="0.9"/>
+<stop offset="1" stop-color="#91D1BB" stop-opacity="0.97"/>
+</linearGradient>
+<clipPath id="clip0_0_590">
+<rect width="170" height="123" fill="white"/>
+</clipPath>
+</defs>
+</svg>

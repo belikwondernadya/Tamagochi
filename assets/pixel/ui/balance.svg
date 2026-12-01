@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="80" height="36" viewBox="0 0 80 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="&#208;&#161;&#209;&#130;&#208;&#181;&#208;&#186;&#208;&#187;&#208;&#190; &#208;&#177;&#208;&#176;&#208;&#187;&#208;&#176;&#208;&#189;&#209;&#129;&#208;&#176;" clip-path="url(#clip0_0_569)">
+<path id="Vector" d="M6 0H74V3H77V6H80V30H77V33H74V36H6V33H3V30H0V6H3V3H6V0ZM8 2H72V5H75V8H78V28H75V31H72V34H8V31H5V28H2V8H5V5H8V2Z" fill-rule="evenodd" clip-rule="evenodd" fill="#8AB39E"/>
+<foreignObject x="-4" y="-4" width="88" height="44"><div xmlns="http://www.w3.org/1999/xhtml" style="backdrop-filter:blur(3px);clip-path:url(#bgblur_1_0_569_clip_path);height:100%;width:100%"></div></foreignObject><path id="Vector_2" data-figma-bg-blur-radius="6" d="M8 2H72V5H75V8H78V28H75V31H72V34H8V31H5V28H2V8H5V5H8V2Z" fill="url(#paint0_linear_0_569)"/>
+<path id="Vector_3" d="M7 2H73V4H7V2Z" fill="white"/>
+<path id="Vector_4" d="M3 6H5V20H3V6Z" fill="white"/>
+<path id="Vector_5" d="M72 26H74V30H72V26Z" fill="#91BDA8"/>
+<path id="Vector_6" d="M68 30H74V32H68V30Z" fill="#91BDA8"/>
+</g>
+<defs>
+<clipPath id="bgblur_1_0_569_clip_path" transform="translate(4 4)"><path d="M8 2H72V5H75V8H78V28H75V31H72V34H8V31H5V28H2V8H5V5H8V2Z"/>
+</clipPath><linearGradient id="paint0_linear_0_569" x1="40" y1="2" x2="40" y2="34" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FCFFF6" stop-opacity="0.59"/>
+<stop offset="1" stop-color="#C9E5D7" stop-opacity="0.68"/>
+</linearGradient>
+<clipPath id="clip0_0_569">
+<rect width="80" height="36" fill="white"/>
+</clipPath>
+</defs>
+</svg>

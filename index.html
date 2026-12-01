@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e0efe4">
+  <title>Мой Пиксель</title>
+  <link rel="preload" as="image" href="assets/pixel/storyboards/01-moods.png">
+  <link rel="preload" as="image" href="assets/pixel/storyboards/02-food.png">
+  <link rel="preload" as="image" href="assets/pixel/storyboards/03-play-sleep.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <main class="app">
+    <section class="page welcome" id="welcome" aria-labelledby="welcome-title" hidden>
+      <h1 id="welcome-title">Знакомство</h1>
+      <div class="scene" data-scene>
+        <div class="sprite" aria-hidden="true"></div>
+        <p class="caption">Привет! Как меня зовут?</p>
+      </div>
+      <form id="adopt" novalidate>
+        <label for="pet-name">Как зовут питомца?</label>
+        <input id="pet-name" name="name" maxlength="24" placeholder="Пиксель" autocomplete="off" required aria-describedby="name-error">
+        <p class="error" id="name-error" role="status" hidden></p>
+        <button class="primary" type="submit">Поселить</button>
+      </form>
+      <p class="muted">Твой питомец останется в этом браузере.</p>
+    </section>
+
+    <section class="page home" id="home" aria-labelledby="home-title" hidden>
+      <div class="heading">
+        <h1 id="home-title" tabindex="-1"></h1>
+        <button type="button" class="secondary" id="open-journal">Дневник</button>
+      </div>
+      <div class="meters" aria-label="Шкалы Пикселя">
+        <div class="meter" data-metric="food">
+          <div class="meter-label"><span id="label-food">Сытость</span><span class="meter-value" aria-hidden="true"></span></div>
+          <div class="track" role="meter" aria-labelledby="label-food" aria-valuemin="0" aria-valuemax="100">
+            <img class="track-base" src="assets/pixel/ui/meter-track.svg" alt="" width="106" height="14">
+            <div class="fill"></div>
+            <img class="track-rim" src="assets/pixel/ui/meter-rim.svg" alt="" width="106" height="14">
+          </div>
+        </div>
+        <div class="meter" data-metric="joy">
+          <div class="meter-label"><span id="label-joy">Настроение</span><span class="meter-value" aria-hidden="true"></span></div>
+          <div class="track" role="meter" aria-labelledby="label-joy" aria-valuemin="0" aria-valuemax="100">
+            <img class="track-base" src="assets/pixel/ui/meter-track.svg" alt="" width="106" height="14">
+            <div class="fill"></div>
+            <img class="track-rim" src="assets/pixel/ui/meter-rim.svg" alt="" width="106" height="14">
+          </div>
+        </div>
+        <div class="meter" data-metric="energy">
+          <div class="meter-label"><span id="label-energy">Энергия</span><span class="meter-value" aria-hidden="true"></span></div>
+          <div class="track" role="meter" aria-labelledby="label-energy" aria-valuemin="0" aria-valuemax="100">
+            <img class="track-base" src="assets/pixel/ui/meter-track.svg" alt="" width="106" height="14">
+            <div class="fill"></div>
+            <img class="track-rim" src="assets/pixel/ui/meter-rim.svg" alt="" width="106" height="14">
+          </div>
+        </div>
+      </div>
+      <figure class="scene" data-scene>
+        <div class="sprite" aria-hidden="true"></div>
+        <div class="joy-particles" aria-hidden="true">
+          <img src="assets/pixel/ui/heart.svg" width="16" height="16" alt="">
+          <img src="assets/pixel/ui/spark.svg" width="12" height="12" alt="">
+          <img src="assets/pixel/ui/heart.svg" width="16" height="16" alt="">
+        </div>
+        <figcaption class="caption" id="mood" aria-live="polite"></figcaption>
+        <span class="sleep-clock" id="sleep-clock" hidden></span>
+      </figure>
+      <section class="day-card" aria-labelledby="day-title">
+        <div class="day-heading">
+          <h2 id="day-title"></h2>
+          <span id="day-progress"></span>
+        </div>
+        <p id="day-task"></p>
+        <p id="day-rewards" class="muted"></p>
+      </section>
+      <p class="feedback" id="feedback" role="status"></p>
+      <div class="trick-row">
+        <div><p id="trick-progress">Игры до трюка</p><p id="game-count"></p></div>
+        <button type="button" class="primary" data-action="trick" aria-describedby="trick-progress game-count feedback">Показать трюк</button>
+      </div>
+      <div class="actions" aria-label="Уход за питомцем">
+        <button type="button" data-action="feed" aria-describedby="feedback"><img width="42" height="42" src="assets/pixel/ui/feed.svg" alt="">Кормить</button>
+        <button type="button" data-action="play" aria-describedby="feedback"><img width="42" height="42" src="assets/pixel/ui/play.svg" alt="">Играть</button>
+        <button type="button" data-action="sleep" aria-describedby="feedback"><img width="42" height="42" src="assets/pixel/ui/sleep.svg" alt="">Спать</button>
+      </div>
+    </section>
+
+    <section class="page game-section" id="pantry" aria-labelledby="pantry-title" hidden>
+      <div class="heading">
+        <h1 id="pantry-title" tabindex="-1">Кладовая</h1>
+        <span class="balance"><img width="24" height="24" src="assets/pixel/ui/leaf.svg" alt=""><span data-balance></span></span>
+      </div>
+      <figure class="scene kitchen-scene" data-scene>
+        <div class="sprite" aria-hidden="true"></div>
+        <img class="kitchen-table" src="assets/pixel/ui/table.svg" width="350" height="114" alt="">
+        <img class="kitchen-dish" src="assets/pixel/ui/tableware.svg" width="208" height="52" alt="">
+        <figcaption class="caption" id="pantry-caption" aria-live="polite"></figcaption>
+      </figure>
+      <form class="item-picker" id="meal-picker" aria-label="Угощения">
+        <div class="item-options" id="meal-options" role="radiogroup" aria-label="Выбери угощение"></div>
+        <button type="submit" class="primary" id="offer-meal">Угостить</button>
+      </form>
+      <p class="feedback" id="pantry-feedback" role="status"></p>
+      <dl class="summary">
+        <div><dt>Сытость</dt><dd id="pantry-food"></dd></div>
+        <div><dt>Последнее кормление</dt><dd id="last-meal"></dd></div>
+      </dl>
+    </section>
+
+    <section class="page game-section" id="cottage" aria-labelledby="cottage-title" hidden>
+      <div class="heading">
+        <h1 id="cottage-title" tabindex="-1">Уютный домик</h1>
+        <span class="balance"><img width="24" height="24" src="assets/pixel/ui/leaf.svg" alt=""><span data-balance></span></span>
+      </div>
+      <figure class="scene cottage-scene" data-scene>
+        <div class="sprite" aria-hidden="true"></div>
+        <figcaption class="caption" id="cottage-caption" aria-live="polite"></figcaption>
+      </figure>
+      <form class="item-picker" id="decor-picker" aria-label="Декор">
+        <div class="item-options decor-options" id="decor-options" role="radiogroup" aria-label="Выбери декор"></div>
+        <p class="collection-note" id="collection-note" hidden>Три предмета в коллекции — хвойные шторы, гирлянда и торшер.</p>
+        <button type="submit" class="primary" id="buy-decor">Поставить цветок</button>
+        <button type="button" class="secondary" id="preview-decor" hidden>Примерить декор</button>
+      </form>
+      <p class="feedback" id="cottage-feedback" role="status"></p>
+      <dl class="summary">
+        <div><dt>Установлено</dt><dd id="decor-count"></dd></div>
+        <div><dt>В домике</dt><dd id="owned-decor"></dd></div>
+      </dl>
+      <section class="leaf-pack" aria-labelledby="leaf-pack-title">
+        <div class="leaf-pack-header">
+          <img width="42" height="42" src="assets/pixel/ui/leaf.svg" alt="">
+          <div>
+            <h2 id="leaf-pack-title"></h2>
+            <p class="muted">Демо · одно бесплатное пополнение</p>
+          </div>
+        </div>
+        <button type="button" class="secondary" id="claim-leaves">Получить демонабор</button>
+        <p class="pack-status" id="pack-status" role="status"></p>
+      </section>
+    </section>
+
+    <section class="page journal" id="journal" aria-labelledby="journal-title" hidden>
+      <div class="heading">
+        <h1 id="journal-title" tabindex="-1">Дневник</h1>
+        <button type="button" class="secondary" id="back-home">Домой</button>
+      </div>
+      <p class="muted" id="journal-name"></p>
+      <div class="empty" id="journal-empty">
+        <h2>Пока тихо</h2>
+        <p>Покорми питомца или поиграй с ним. Здесь появится первая запись.</p>
+      </div>
+      <ol class="events" id="events" aria-label="Последние события"></ol>
+      <template id="event-row">
+        <li class="event">
+          <time></time>
+          <div><strong></strong><p></p></div>
+        </li>
+      </template>
+    </section>
+    <nav class="game-nav" id="game-nav" aria-label="Разделы питомца" hidden>
+      <button type="button" data-page="home" aria-controls="home"><span class="nav-pixel" aria-hidden="true"></span>Пиксель</button>
+      <button type="button" data-page="pantry" aria-controls="pantry"><img width="30" height="32" src="assets/pixel/ui/jar-tab.svg" alt="">Кладовая</button>
+      <button type="button" data-page="cottage" aria-controls="cottage"><img width="30" height="32" src="assets/pixel/ui/house-tab.svg" alt="">Домик</button>
+    </nav>
+    <template id="item-option">
+      <label class="item-card">
+        <input type="radio" name="selectedItem">
+        <span class="item-face">
+          <img width="58" height="58" alt="">
+          <strong></strong>
+          <small></small>
+        </span>
+      </label>
+    </template>
+    <p class="storage-warning" id="storage-warning" role="status" hidden>Браузер заблокировал сохранение. После закрытия вкладки прогресс может потеряться.</p>
+    <noscript>Включи JavaScript, чтобы поселить питомца.</noscript>
+  </main>
+</body>
+</html>

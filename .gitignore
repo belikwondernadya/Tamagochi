@@ -1,0 +1,5 @@
+.DS_Store
+.env
+.env.*
+/design/
+/assets/pixel/pixel-three-states-v1.png
