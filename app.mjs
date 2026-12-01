@@ -1,3 +1,4 @@
+import { startCloudSync } from './cloud.mjs';
 import { ACTIONS, DECOR, LEAF_PACK, MEALS, SAVE_KEY, SLEEP_MS, TRICK_GAMES, advance, blocked, care, createPet, mood, readPet } from './pet.mjs';
 import { recordDayAction, refreshDay, storyFor } from './day.mjs';
 
@@ -465,4 +466,10 @@ window.addEventListener('storage', event => {
 pet = getSaved();
 if (pet) tick();
 navigate(pet ? 'home' : 'welcome', false);
+const syncCloud = startCloudSync(restored => {
+  pet = restored;
+  previousTick = performance.now();
+  navigate('home', false);
+});
+document.addEventListener('submit', () => { void syncCloud(); });
 setInterval(() => tick(), 250);
