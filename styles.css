@@ -171,7 +171,6 @@ h2 { font-size: 21px; line-height: 1.24; margin-bottom: 8px; }
 .day-heading h2 { margin: 0; font-size: 16px; }
 #day-progress { flex: 0 0 auto; font-size: 12px; font-variant-numeric: tabular-nums; }
 #day-rewards { font-size: 11px; }
-.actions { margin-top: auto; }
 .actions button {
   appearance: none;
   border: 0;
@@ -215,7 +214,7 @@ button[aria-disabled="true"] { opacity: .66; cursor: default; }
   background: url('assets/pixel/ui/meal-check.svg') center / contain no-repeat;
 }
 .item-card input:focus-visible + .item-face { outline: 3px solid #096b52; outline-offset: 2px; }
-.trick-row { display: grid; grid-template-columns: 1fr 2fr; align-items: center; gap: 12px; }
+.trick-row { display: grid; grid-template-columns: 1fr 2fr; align-items: center; gap: 12px; margin-top: auto; }
 #trick-progress { font-size: 13px; }
 #game-count { font-size: 19px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .balance { display: flex; align-items: center; justify-content: center; flex: 0 0 80px; gap: 4px; min-height: 36px; background: url('assets/pixel/ui/balance.svg') center / 100% 100% no-repeat; font-variant-numeric: tabular-nums; }

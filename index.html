@@ -69,6 +69,12 @@
         <figcaption class="caption" id="mood" aria-live="polite"></figcaption>
         <span class="sleep-clock" id="sleep-clock" hidden></span>
       </figure>
+      <div class="actions" aria-label="Уход за питомцем">
+        <button type="button" data-action="feed" aria-describedby="feedback"><img width="42" height="42" src="assets/pixel/ui/feed.svg" alt="">Кормить</button>
+        <button type="button" data-action="play" aria-describedby="feedback"><img width="42" height="42" src="assets/pixel/ui/play.svg" alt="">Играть</button>
+        <button type="button" data-action="sleep" aria-describedby="feedback"><img width="42" height="42" src="assets/pixel/ui/sleep.svg" alt="">Спать</button>
+      </div>
+      <p class="feedback" id="feedback" role="status"></p>
       <section class="day-card" aria-labelledby="day-title">
         <div class="day-heading">
           <h2 id="day-title"></h2>
@@ -77,15 +83,9 @@
         <p id="day-task"></p>
         <p id="day-rewards" class="muted"></p>
       </section>
-      <p class="feedback" id="feedback" role="status"></p>
       <div class="trick-row">
         <div><p id="trick-progress">Игры до трюка</p><p id="game-count"></p></div>
         <button type="button" class="primary" data-action="trick" aria-describedby="trick-progress game-count feedback">Показать трюк</button>
-      </div>
-      <div class="actions" aria-label="Уход за питомцем">
-        <button type="button" data-action="feed" aria-describedby="feedback"><img width="42" height="42" src="assets/pixel/ui/feed.svg" alt="">Кормить</button>
-        <button type="button" data-action="play" aria-describedby="feedback"><img width="42" height="42" src="assets/pixel/ui/play.svg" alt="">Играть</button>
-        <button type="button" data-action="sleep" aria-describedby="feedback"><img width="42" height="42" src="assets/pixel/ui/sleep.svg" alt="">Спать</button>
       </div>
     </section>
 
