@@ -1,3 +1,4 @@
+import { telegramCloud, telegramLaunch } from './telegram-cloud.mjs';
 import { startCloudSync } from './cloud.mjs';
 import { ACTIONS, DECOR, LEAF_PACK, MEALS, SAVE_KEY, SLEEP_MS, TRICK_GAMES, advance, blocked, care, createPet, mood, readPet } from './pet.mjs';
 import { recordDayAction, refreshDay, storyFor } from './day.mjs';
@@ -65,6 +66,7 @@ const refusals = {
 };
 
 let pet;
+let telegram;
 let page;
 let reaction;
 let lastEvents;
@@ -73,6 +75,7 @@ let showing = !document.hidden;
 let previousTick = performance.now();
 
 function getSaved() {
+  if (telegramLaunch) return pet;
   try {
     return readPet(localStorage.getItem(SAVE_KEY));
   } catch {
@@ -81,7 +84,11 @@ function getSaved() {
   }
 }
 
-function save() {
+function save(meaningful = true) {
+  if (telegramLaunch) {
+    if (meaningful) telegram.save(pet);
+    return;
+  }
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(pet));
   } catch {
@@ -274,8 +281,9 @@ function tick(now = Date.now()) {
     : { pet: result.pet, earned: 0 };
   const next = refreshDay(progress.pet, now, TRICK_GAMES);
   if (next !== pet) {
+    const changed = next.food !== pet.food || next.energy !== pet.energy || next.joy !== pet.joy || next.daily !== pet.daily || result.woke;
     pet = next;
-    save();
+    save(changed);
   }
   if (result.woke && now - pet.events[0].at < 1600) {
     reaction = { page: 'home', animation: 'wake', caption: '«А теперь потянемся!»',
@@ -453,7 +461,7 @@ window.addEventListener('pageshow', () => {
   showing = !document.hidden;
 });
 window.addEventListener('storage', event => {
-  if (event.key !== SAVE_KEY || event.storageArea !== localStorage) return;
+  if (telegramLaunch || event.key !== SAVE_KEY || event.storageArea !== localStorage) return;
   const incoming = getSaved();
   if (!incoming) return;
   const first = !pet;
@@ -463,13 +471,59 @@ window.addEventListener('storage', event => {
   else render();
 });
 
-pet = getSaved();
-if (pet) tick();
-navigate(pet ? 'home' : 'welcome', false);
-const syncCloud = startCloudSync(restored => {
+function restorePet(restored) {
+  const opening = !pet;
   pet = restored;
   previousTick = performance.now();
-  navigate('home', false);
-});
-document.addEventListener('submit', () => { void syncCloud(); });
+  reaction = null;
+  if (opening) navigate('home', false);
+  else render();
+}
+
+function cloudNotice(message) {
+  const status = find('#cloud-notice');
+  status.textContent = message;
+  status.hidden = !message;
+}
+
+async function startTelegram() {
+  cloudNotice('Открываем питомца из Telegram…');
+  telegram = telegramCloud(restorePet, cloudNotice);
+  try {
+    const existing = await telegram.pull();
+    cloudNotice('');
+    if (!existing) {
+      navigate('welcome', false);
+      find('#save-hint').textContent = 'Прогресс сохранится в твоём аккаунте Telegram.';
+      let guest;
+      try { guest = readPet(localStorage.getItem(SAVE_KEY)); } catch {}
+      if (guest) {
+        const importButton = find('#import-guest');
+        importButton.hidden = false;
+        importButton.textContent = 'Продолжить с питомцем «' + guest.name + '»';
+        importButton.onclick = () => { restorePet(guest); telegram.save(guest); };
+      }
+    }
+    const refresh = () => { if (!document.hidden) void telegram.sync(); };
+    setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
+  } catch (error) {
+    cloudNotice(error.message === '401' ? 'Не удалось подтвердить вход. Открой игру заново из меню бота.' :
+      'Не удалось загрузить питомца из Supabase. Проверь подключение и повтори вход.');
+    const retry = find('#retry-cloud');
+    retry.hidden = false;
+    retry.onclick = () => { retry.hidden = true; void startTelegram(); };
+  }
+}
+
+if (telegramLaunch) {
+  void startTelegram();
+} else {
+  pet = getSaved();
+  if (pet) tick();
+  navigate(pet ? 'home' : 'welcome', false);
+  const syncCloud = startCloudSync(restorePet);
+  document.addEventListener('submit', () => { void syncCloud(); });
+}
 setInterval(() => tick(), 250);

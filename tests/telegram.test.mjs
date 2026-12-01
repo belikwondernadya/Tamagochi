@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+import { telegramOwner } from '../supabase/functions/pet-save/telegram.mjs';
+import { createPet } from '../pet.mjs';
+
+globalThis.crypto = webcrypto;
+const pair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+const publicKey = Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('hex');
+const now = Date.now();
+const bot = '8838736979';
+const user = '{"id":12345}';
+const date = Math.floor(now / 1000).toString();
+const signature = await crypto.subtle.sign('Ed25519', pair.privateKey, Buffer.from(bot + ':WebAppData\nauth_date=' + date + '\nuser=' + user));
+const data = new URLSearchParams({ user, signature: Buffer.from(signature).toString('base64url'), auth_date: date });
+assert.equal(await telegramOwner(data.toString(), bot, publicKey, now), 'telegram:' + bot + ':12345');
+assert.equal(await telegramOwner(data.toString(), '123', publicKey, now), null);
+assert.equal(await telegramOwner(data.toString(), bot, publicKey, now + 86401000), null);
+assert.equal(await telegramOwner(data.toString() + '&user=x', bot, publicKey, now), null);
+assert.equal(await telegramOwner(data.toString(), bot), null);
+
+globalThis.location = {hash: '#tgWebAppData=' + encodeURIComponent(data.toString())};
+const { telegramCloud } = await import('../telegram-cloud.mjs');
+let row;
+globalThis.fetch = async (_, options) => {
+  assert.equal(options.headers['x-telegram-init-data'], data.toString());
+  if (options.method === 'GET') return { status: row ? 200 : 404, ok: !!row, json: async () => row };
+  const incoming = JSON.parse(options.body);
+  if (incoming.revision !== (row?.revision || 0)) return {status: 409};
+  row = {revision: incoming.revision + 1, pet: incoming.pet};
+  return {ok: true, json: async () => row};
+};
+const settle = () => new Promise(resolve => setImmediate(resolve));
+let firstPet, secondPet;
+const first = telegramCloud(p => firstPet = p, () => {});
+const second = telegramCloud(p => secondPet = p, () => {});
+assert.equal(await first.pull(), null);
+first.save(createPet('Пиксель'));
+await settle();
+await second.pull();
+assert.equal(secondPet.name, 'Пиксель');
+second.save({...secondPet, games: 1});
+await settle();
+first.save({...row.pet, games: 0});
+await settle();
+assert.equal(firstPet.games, 1);
+assert.equal(row.pet.games, 1);
+console.log('OK: подпись, бот, срок входа, второй клиент и конфликт версий');

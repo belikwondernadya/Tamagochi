@@ -13,6 +13,8 @@
 </head>
 <body>
   <main class="app">
+    <p id="cloud-notice" role="status" hidden></p>
+    <button id="retry-cloud" class="secondary" hidden>Повторить вход</button>
     <section class="page welcome" id="welcome" aria-labelledby="welcome-title" hidden>
       <h1 id="welcome-title">Знакомство</h1>
       <div class="scene" data-scene>
@@ -25,7 +27,8 @@
         <p class="error" id="name-error" role="status" hidden></p>
         <button class="primary" type="submit">Поселить</button>
       </form>
-      <p class="muted">Твой питомец останется в этом браузере.</p>
+      <button id="import-guest" type="button" class="secondary" hidden></button>
+      <p class="muted" id="save-hint">Твой питомец останется в этом браузере.</p>
     </section>
 
     <section class="page home" id="home" aria-labelledby="home-title" hidden>
