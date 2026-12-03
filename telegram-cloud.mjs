@@ -3,8 +3,15 @@ import { readPet } from './pet.mjs';
 export const initData = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData');
 export const telegramLaunch = initData !== null || new URLSearchParams(location.hash.slice(1)).has('tgWebAppVersion');
 
+const endpoint = 'https://jupazylwksjsxtnoifpu.supabase.co/functions/v1/pet-save';
+
+export function signedAccountRequest(method, body) {
+  return fetch(endpoint, {method, headers: { 'Content-Type': 'application/json',
+    'x-telegram-init-data': initData || '', 'x-pet-account': 'linked' },
+    body: method === 'POST' ? body : body && JSON.stringify(body), signal: AbortSignal.timeout(12000) });
+}
+
 export function telegramCloud(restore, notice, accountRequest) {
-  const endpoint = 'https://jupazylwksjsxtnoifpu.supabase.co/functions/v1/pet-save';
   let revision = 0;
   let pending = null;
   let busy = false;

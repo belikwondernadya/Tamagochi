@@ -1,5 +1,5 @@
-import { auth, login, accountRequests } from './account-auth.mjs';
-import { telegramCloud, telegramLaunch } from './telegram-cloud.mjs';
+import { auth, login, accountRequests, issueLinkCode } from './account-auth.mjs';
+import { telegramCloud, telegramLaunch, signedAccountRequest } from './telegram-cloud.mjs';
 import { startCloudSync } from './cloud.mjs';
 import { ACTIONS, DECOR, LEAF_PACK, MEALS, SAVE_KEY, SLEEP_MS, TRICK_GAMES, advance, blocked, care, createPet, mood, readPet } from './pet.mjs';
 import { recordDayAction, refreshDay, storyFor } from './day.mjs';
@@ -489,9 +489,9 @@ function cloudNotice(message) {
   status.hidden = !message;
 }
 
-async function startTelegram() {
+async function startTelegram(nativeRequest) {
   cloudNotice('Открываем питомца из Telegram…');
-  telegram = telegramCloud(restorePet, cloudNotice, accountId ? accountRequests(accountId) : undefined);
+  telegram = telegramCloud(restorePet, cloudNotice, accountId ? accountRequests(accountId) : nativeRequest);
   try {
     const existing = await telegram.pull();
     cloudNotice('');
@@ -506,7 +506,7 @@ async function startTelegram() {
           if (transfer?.expires > Date.now()) guest = readPet(JSON.stringify(transfer.pet)) || guest;
         } catch {}
       }
-      if (accountId && telegramLaunch) {
+      if (nativeRequest === signedAccountRequest) {
         const previous = await telegramCloud(() => {}, () => {}).pull().catch(() => null);
         if (previous) guest = previous;
       }
@@ -523,11 +523,16 @@ async function startTelegram() {
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('online', refresh);
   } catch (error) {
+    if (error.message === '428' && nativeRequest) {
+      cloudNotice('');
+      find('#link-form').hidden = false;
+      return;
+    }
     cloudNotice(error.message === '401' ? 'Не удалось подтвердить вход. Открой игру заново из меню бота.' :
       'Не удалось загрузить питомца из Supabase. Проверь подключение и повтори вход.');
     const retry = find('#retry-cloud');
     retry.hidden = false;
-    retry.onclick = () => { retry.hidden = true; void startTelegram(); };
+    retry.onclick = () => { retry.hidden = true; void startTelegram(nativeRequest); };
   }
 }
 
@@ -543,10 +548,6 @@ function openPreviousMode() {
 find('#previous-mode').onclick = openPreviousMode;
 find('#telegram-login').onclick = async () => {
   try {
-    if (telegramLaunch) {
-      const previous = await telegramCloud(() => {}, () => {}).pull().catch(() => null);
-      if (previous) sessionStorage.setItem(transferKey, JSON.stringify({ pet: previous, expires: Date.now() + 600000 }));
-    }
     await login();
   } catch { cloudNotice('Не удалось начать вход. Попробуй ещё раз.'); }
 };
@@ -555,13 +556,45 @@ find('#account-exit').onclick = async () => {
   if (error) cloudNotice('Не удалось выйти из аккаунта. Попробуй ещё раз.');
 };
 
-auth.onAuthStateChange((event, session) => {
+find('#show-code').onclick = async () => {
+  const output = find('#pairing-code');
+  output.hidden = false;
+  try {
+    const code = await issueLinkCode();
+    output.textContent = code ? code + ' · действует 10 минут. Введи его только в своём боте.' : 'Бот уже подключён.';
+  } catch { output.textContent = 'Не удалось получить код. Попробуй ещё раз.'; }
+};
+find('#link-form').onsubmit = async event => {
+  event.preventDefault();
+  const code = find('#link-code').value.toUpperCase().replace(/[\s-]/g, '');
+  try {
+    const response = await signedAccountRequest('POST', code);
+    if (!response.ok && response.status !== 409) throw new Error(String(response.status));
+    // A previous attempt may already have linked the account before the network response arrived.
+    if (!response.ok && (await signedAccountRequest('GET')).status === 428) {
+      cloudNotice('Код не подошёл. Получи новый код в Chrome.');
+      return;
+    }
+    find('#link-form').hidden = true;
+    find('#link-code').value = '';
+    await startTelegram(signedAccountRequest);
+  } catch { cloudNotice('Не удалось подключить питомца. Открой бота заново и проверь код.'); }
+};
+find('#native-only').onclick = () => {
+  find('#link-form').hidden = true;
+  void startTelegram();
+};
+
+if (telegramLaunch) {
+  void startTelegram(signedAccountRequest);
+} else auth.onAuthStateChange((event, session) => {
   const id = session?.user.id || null;
   if (event === 'INITIAL_SESSION' && accountId === undefined) {
     accountId = id;
     if (id) {
       find('#account-exit').hidden = false;
-      setTimeout(startTelegram, 0);
+      find('#show-code').hidden = false;
+      setTimeout(() => startTelegram(), 0);
     } else {
       find('#login-page').hidden = false;
       if (new URLSearchParams(location.search).has('error')) cloudNotice('Вход не завершён. Попробуй снова в этом браузере.');

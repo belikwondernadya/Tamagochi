@@ -1,8 +1,15 @@
 const url = 'https://jupazylwksjsxtnoifpu.supabase.co';
 const publishableKey = 'sb_publishable_7pJunjX-QQLAY2JWM0joSQ_u5RVb7EW';
-export const auth = window.supabase.createClient(url, publishableKey, {
+const client = window.supabase.createClient(url, publishableKey, {
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true }
-}).auth;
+});
+export const auth = client.auth;
+
+export async function issueLinkCode() {
+  const {data, error} = await client.rpc('issue_pet_link');
+  if (error) throw error;
+  return data;
+}
 
 export async function login() {
   const { error } = await auth.signInWithOAuth({

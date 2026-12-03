@@ -22,6 +22,16 @@
       <button class="primary" id="telegram-login">Войти через Telegram</button>
       <button class="secondary" id="previous-mode">Открыть прежнее сохранение</button>
     </section>
+    <form class="page welcome" id="link-form" hidden>
+      <h1>Открыть своего питомца</h1>
+      <label for="link-code">Код из браузера</label>
+      <p>Открой игру в Chrome со своим аккаунтом и нажми «Код для Telegram». Введи его здесь один раз.</p>
+      <input id="link-code" maxlength="16" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="primary" type="submit">Подключить питомца</button>
+      <button class="secondary" id="native-only" type="button">Играть с отдельным питомцем бота</button>
+    </form>
+    <button class="secondary" id="show-code" hidden>Код для Telegram</button>
+    <output id="pairing-code" hidden></output>
     <button class="secondary" id="account-exit" hidden>Выйти из аккаунта</button>
     <section class="page welcome" id="welcome" aria-labelledby="welcome-title" hidden>
       <h1 id="welcome-title">Знакомство</h1>
