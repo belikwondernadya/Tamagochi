@@ -3,12 +3,13 @@ import { readPet } from './pet.mjs';
 export const initData = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData');
 export const telegramLaunch = initData !== null || new URLSearchParams(location.hash.slice(1)).has('tgWebAppVersion');
 
-export function telegramCloud(restore, notice) {
+export function telegramCloud(restore, notice, accountRequest) {
   const endpoint = 'https://jupazylwksjsxtnoifpu.supabase.co/functions/v1/pet-save';
   let revision = 0;
   let pending = null;
   let busy = false;
   async function request(method, body) {
+    if (accountRequest) return accountRequest(method, body);
     return fetch(endpoint, { method, headers: { 'Content-Type': 'application/json', 'x-telegram-init-data': initData || '' },
       body: body && JSON.stringify(body), signal: AbortSignal.timeout(12000), keepalive: method === 'PUT' });
   }
@@ -44,7 +45,7 @@ export function telegramCloud(restore, notice) {
       }
       notice('');
     } catch (error) {
-      notice(error.message === '401' ? 'Сессия истекла. Открой игру снова через меню бота.' : 'Нет связи с облаком. Оставь игру открытой для повторной синхронизации.');
+      notice(error.message === '401' ? 'Сессия истекла. Открой игру снова и войди через Telegram.' : 'Нет связи с облаком. Оставь игру открытой для повторной синхронизации.');
     } finally { busy = false; }
   }
   return { pull, sync, save(pet) { pending = pet; void sync(); } };

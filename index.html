@@ -9,12 +9,20 @@
   <link rel="preload" as="image" href="assets/pixel/storyboards/02-food.png">
   <link rel="preload" as="image" href="assets/pixel/storyboards/03-play-sleep.png">
   <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/supabase.js"></script>
   <script type="module" src="app.mjs"></script>
 </head>
 <body>
   <main class="app">
     <p id="cloud-notice" role="status" hidden></p>
     <button id="retry-cloud" class="secondary" hidden>Повторить вход</button>
+    <section class="page welcome" id="login-page" hidden>
+      <h1>Мой Пиксель</h1>
+      <p>Войди, чтобы играть с одним питомцем на телефоне и компьютере.</p>
+      <button class="primary" id="telegram-login">Войти через Telegram</button>
+      <button class="secondary" id="previous-mode">Открыть прежнее сохранение</button>
+    </section>
+    <button class="secondary" id="account-exit" hidden>Выйти из аккаунта</button>
     <section class="page welcome" id="welcome" aria-labelledby="welcome-title" hidden>
       <h1 id="welcome-title">Знакомство</h1>
       <div class="scene" data-scene>
