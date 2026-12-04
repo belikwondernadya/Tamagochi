@@ -1,7 +1,6 @@
-import { auth, login, accountRequests, issueLinkCode } from './account-auth.mjs';
-import { telegramCloud, telegramLaunch, signedAccountRequest } from './telegram-cloud.mjs';
-import { startCloudSync } from './cloud.mjs';
-import { ACTIONS, DECOR, LEAF_PACK, MEALS, SAVE_KEY, SLEEP_MS, TRICK_GAMES, advance, blocked, care, createPet, mood, readPet } from './pet.mjs';
+import { auth, popupLogin, telegramSignIn, accountRequests } from './account-auth.mjs';
+import { telegramCloud } from './telegram-cloud.mjs';
+import { ACTIONS, DECOR, LEAF_PACK, MEALS, SLEEP_MS, TRICK_GAMES, advance, blocked, care, createPet, mood, readPet } from './pet.mjs';
 import { recordDayAction, refreshDay, storyFor } from './day.mjs';
 
 const find = selector => document.querySelector(selector);
@@ -69,7 +68,8 @@ const refusals = {
 let pet;
 let telegram;
 let accountId;
-const transferKey = 'pixel-pet:pending-telegram-import';
+const mini = window.Telegram?.WebApp;
+const insideBot = !!mini?.initData || /(?:^#|&)tgWebApp(?:Data|Version)=/.test(location.hash);
 let page;
 let reaction;
 let lastEvents;
@@ -77,26 +77,8 @@ let previewed;
 let showing = !document.hidden;
 let previousTick = performance.now();
 
-function getSaved() {
-  if (accountId || telegramLaunch) return pet;
-  try {
-    return readPet(localStorage.getItem(SAVE_KEY));
-  } catch {
-    find('#storage-warning').hidden = false;
-    return null;
-  }
-}
-
 function save(meaningful = true) {
-  if (accountId || telegramLaunch) {
-    if (meaningful) telegram.save(pet);
-    return;
-  }
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(pet));
-  } catch {
-    find('#storage-warning').hidden = false;
-  }
+  if (meaningful && accountId) telegram.save(pet);
 }
 
 function setText(node, value) {
@@ -392,7 +374,7 @@ claimLeaves.addEventListener('click', () => {
   const now = Date.now();
   tick(now);
   // Read the latest claim in case it was made in another open tab.
-  pet = getSaved() || pet;
+
   const result = care(pet, 'topUp', now);
   if (!result.reason) {
     pet = result.pet;
@@ -463,17 +445,6 @@ window.addEventListener('pageshow', () => {
   tick();
   showing = !document.hidden;
 });
-window.addEventListener('storage', event => {
-  if (!page || accountId || telegramLaunch || event.key !== SAVE_KEY || event.storageArea !== localStorage) return;
-  const incoming = getSaved();
-  if (!incoming) return;
-  const first = !pet;
-  pet = incoming;
-  previousTick = performance.now();
-  if (first) navigate('home', false);
-  else render();
-});
-
 function restorePet(restored) {
   const opening = !pet;
   pet = restored;
@@ -489,118 +460,69 @@ function cloudNotice(message) {
   status.hidden = !message;
 }
 
-async function startTelegram(nativeRequest) {
+async function startTelegram() {
   cloudNotice('Открываем питомца из Telegram…');
-  telegram = telegramCloud(restorePet, cloudNotice, accountId ? accountRequests(accountId) : nativeRequest);
+  telegram = telegramCloud(restorePet, cloudNotice, accountRequests(accountId));
   try {
     const existing = await telegram.pull();
     cloudNotice('');
     if (!existing) {
       navigate('welcome', false);
       find('#save-hint').textContent = 'Прогресс сохранится в твоём аккаунте Telegram.';
-      let guest;
-      try { guest = readPet(localStorage.getItem(SAVE_KEY)); } catch {}
-      if (accountId) {
-        try {
-          const transfer = JSON.parse(sessionStorage.getItem(transferKey));
-          if (transfer?.expires > Date.now()) guest = readPet(JSON.stringify(transfer.pet)) || guest;
-        } catch {}
-      }
-      if (nativeRequest === signedAccountRequest) {
-        const previous = await telegramCloud(() => {}, () => {}).pull().catch(() => null);
-        if (previous) guest = previous;
-      }
-      if (guest) {
-        const importButton = find('#import-guest');
-        importButton.hidden = false;
-        importButton.textContent = 'Продолжить с питомцем «' + guest.name + '»';
-        importButton.onclick = () => { restorePet(guest); telegram.save(guest); };
-      }
     }
-    if (accountId) { try { sessionStorage.removeItem(transferKey); } catch {} }
     const refresh = () => { if (!document.hidden) void telegram.sync(); };
     setInterval(refresh, 15000);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('online', refresh);
   } catch (error) {
-    if (error.message === '428' && nativeRequest) {
-      cloudNotice('');
-      find('#link-form').hidden = false;
-      return;
-    }
     cloudNotice(error.message === '401' ? 'Не удалось подтвердить вход. Открой игру заново из меню бота.' :
       'Не удалось загрузить питомца из Supabase. Проверь подключение и повтори вход.');
     const retry = find('#retry-cloud');
     retry.hidden = false;
-    retry.onclick = () => { retry.hidden = true; void startTelegram(nativeRequest); };
+    retry.onclick = () => { retry.hidden = true; void startTelegram(); };
   }
 }
 
-function openPreviousMode() {
-  find('#login-page').hidden = true;
-  if (telegramLaunch) return void startTelegram();
-  pet = getSaved();
-  if (pet) tick();
-  navigate(pet ? 'home' : 'welcome', false);
-  const syncCloud = startCloudSync(restorePet);
-  document.addEventListener('submit', () => { void syncCloud(); });
-}
-find('#previous-mode').onclick = openPreviousMode;
-find('#telegram-login').onclick = async () => {
-  try {
-    await login();
-  } catch { cloudNotice('Не удалось начать вход. Попробуй ещё раз.'); }
+find('#telegram-login').onclick = () => {
+  cloudNotice('');
+  popupLogin().catch(error => cloudNotice(error.message));
 };
 find('#account-exit').onclick = async () => {
-  const {error} = await auth.signOut({scope: 'local'});
-  if (error) cloudNotice('Не удалось выйти из аккаунта. Попробуй ещё раз.');
+  const {error} = await auth.signOut({scope:'local'});
+  if (error) cloudNotice('Не удалось выйти из аккаунта.');
 };
 
-find('#show-code').onclick = async () => {
-  const output = find('#pairing-code');
-  output.hidden = false;
-  try {
-    const code = await issueLinkCode();
-    output.textContent = code ? code + ' · действует 10 минут. Введи его только в своём боте.' : 'Бот уже подключён.';
-  } catch { output.textContent = 'Не удалось получить код. Попробуй ещё раз.'; }
-};
-find('#link-form').onsubmit = async event => {
-  event.preventDefault();
-  const code = find('#link-code').value.toUpperCase().replace(/[\s-]/g, '');
-  try {
-    const response = await signedAccountRequest('POST', code);
-    if (!response.ok && response.status !== 409) throw new Error(String(response.status));
-    // A previous attempt may already have linked the account before the network response arrived.
-    if (!response.ok && (await signedAccountRequest('GET')).status === 428) {
-      cloudNotice('Код не подошёл. Получи новый код в Chrome.');
-      return;
-    }
-    find('#link-form').hidden = true;
-    find('#link-code').value = '';
-    await startTelegram(signedAccountRequest);
-  } catch { cloudNotice('Не удалось подключить питомца. Открой бота заново и проверь код.'); }
-};
-find('#native-only').onclick = () => {
-  find('#link-form').hidden = true;
-  void startTelegram();
-};
-
-if (telegramLaunch) {
-  void startTelegram(signedAccountRequest);
-} else auth.onAuthStateChange((event, session) => {
-  const id = session?.user.id || null;
-  if (event === 'INITIAL_SESSION' && accountId === undefined) {
-    accountId = id;
-    if (id) {
-      find('#account-exit').hidden = false;
-      find('#show-code').hidden = false;
-      setTimeout(() => startTelegram(), 0);
-    } else {
-      find('#login-page').hidden = false;
-      if (new URLSearchParams(location.search).has('error')) cloudNotice('Вход не завершён. Попробуй снова в этом браузере.');
-    }
-  } else if (accountId !== undefined && id !== accountId) {
-    location.reload();
+async function initializeAuth() {
+  cloudNotice('Проверяем вход…');
+  const {data:{session}} = await auth.getSession();
+  const expected = insideBot ? String(mini?.initDataUnsafe?.user?.id || '') : null;
+  const stored = session?.user?.app_metadata?.telegram_id;
+  if (session && (!stored || (insideBot && stored !== expected))) {
+    const {error} = await auth.signOut({scope:'local'});
+    if (error) throw error;
   }
+  if (insideBot) {
+    mini?.ready();
+    mini?.expand();
+    if (!mini?.initData) throw new Error('Открой игру заново из меню бота.');
+    if (!stored || stored !== expected) await telegramSignIn({initData:mini.initData});
+  }
+  auth.onAuthStateChange((_event,current) => {
+    const user = current?.user;
+    const id = user?.app_metadata?.telegram_id && (!insideBot || user.app_metadata.telegram_id === expected) ? user.id : null;
+    if (accountId && id !== accountId) { location.reload(); return; }
+    if (accountId === id) return;
+    accountId = id;
+    find('#login-page').hidden = !!id || insideBot;
+    find('#account-exit').hidden = !id || insideBot;
+    cloudNotice('');
+    if (id) setTimeout(startTelegram,0);
+  });
+}
+initializeAuth().catch(error => {
+  cloudNotice(error.message || 'Не удалось войти. Повтори попытку.');
+  const retry = find('#retry-cloud');
+  retry.hidden = false;
+  retry.onclick = () => location.reload();
 });
 setInterval(() => tick(), 250);

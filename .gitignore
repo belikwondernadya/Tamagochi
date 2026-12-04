@@ -3,3 +3,4 @@
 .env.*
 /design/
 /assets/pixel/pixel-three-states-v1.png
+/supabase/functions/telegram-auth/telegram-public-key.mjs

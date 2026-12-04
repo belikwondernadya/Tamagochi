@@ -10,23 +10,10 @@
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Откройте http://localhost:8765/. Приложение работает на HTML, CSS и JavaScript. Игра сохраняет прогресс в браузере и копирует его в Supabase через Edge Function `pet-save`. При потере сети игра продолжает работать локально. После восстановления связи синхронизация возобновляется. Случайный ключ доступа к облачной копии хранится в этом браузере. Полная очистка данных сайта удаляет и ключ.
+Опубликованная игра входит в Supabase через Edge Function `telegram-auth`. В боте она проверяет подписанные данные запуска, на сайте — ID-токен из окна Telegram Login. Обе проверки используют числовой Telegram ID. Игра получает сессию через `verifyOtp`. Состояние хранится в `account_pet_saves`, запись выполняет `save_account_pet` с проверкой владельца и версии.
 
-Таблица `pet_saves` хранит состояние питомца и номер версии. Запись через функцию требует актуальной версии. Прямой доступ к таблице закрыт для клиентских ролей. Схема и код функции находятся в `supabase/`.
+В BotFather для Login Widget зарегистрируйте Redirect URI `https://belikwondernadya.github.io/Tamagochi/` и Trusted Origin `https://belikwondernadya.github.io`. Алгоритм RS256 или ES256, кнопка меню открывает URL игры. Для локального игрового теста используется опубликованный origin для авторизации.
 
-Проверка игровых правил:
+Проверки: `node tests/pet.test.mjs`, `node tests/day.test.mjs`, `node tests/telegram.test.mjs`.
 
-```sh
-node tests/pet.test.mjs
-node tests/day.test.mjs
-```
-
-## Игра через Telegram
-
-В BotFather команда `/setmenubutton` настраивает кнопку запуска. Выберите бота, укажите URL опубликованной игры и подпись «Играть». Внутри Mini App сервер проверяет подпись Telegram и время запуска. Один аккаунт получает одного питомца на разных устройствах. Если сессия истекла, откройте Mini App заново. Из обычного браузера доступен прежний гостевой режим.
-
-Supabase хранит числовой ID разрешённого бота в закрытой таблице `tamagochi_bot`. Edge Function проверяет подпись Ed25519 публичным ключом Telegram. Токен бота для этого способа не требуется. Проверки авторизации и синхронизации запускаются командой `node tests/telegram.test.mjs`.
-
-## Вход через Telegram OIDC
-
-Кнопка «Войти через Telegram» запускает Supabase Auth с PKCE и провайдером `custom:telegram`. На сайт возвращается сессия Supabase. Таблица `account_pet_saves` и функция `save_account_pet` определяют владельца по `auth.uid()`. Кнопка прежнего сохранения открывает старый режим. При первом входе с того же браузера можно явно скопировать имеющегося питомца.
+Перед повторным деплоем функции создайте рядом с `index.ts` локальный файл `telegram-public-key.mjs` со строкой `export default "ПУБЛИЧНЫЙ_КЛЮЧ_В_HEX";`. Используйте production Ed25519 public key из раздела [Validating data for Third-Party Use](https://core.telegram.org/bots/webapps#validating-data-for-third-party-use). Включите этот файл в пакет Edge Function.

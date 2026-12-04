@@ -5,17 +5,21 @@ const client = window.supabase.createClient(url, publishableKey, {
 });
 export const auth = client.auth;
 
-export async function issueLinkCode() {
-  const {data, error} = await client.rpc('issue_pet_link');
-  if (error) throw error;
-  return data;
+export async function telegramSignIn(credentials) {
+  const {data,error} = await client.functions.invoke('telegram-auth',{body:credentials});
+  if (error || !data?.token_hash) throw new Error('Не удалось подтвердить данные Telegram. Попробуй войти снова.');
+  const result = await auth.verifyOtp({token_hash:data.token_hash,type:'email'});
+  if (result.error) throw new Error('Не удалось открыть сессию. Повтори вход.');
 }
 
-export async function login() {
-  const { error } = await auth.signInWithOAuth({
-    provider: 'custom:telegram', options: { redirectTo: location.origin + location.pathname, scopes: 'openid profile' }
+export function popupLogin() {
+  return new Promise((resolve,reject) => {
+    if (!window.Telegram?.Login?.auth) return reject(new Error('Не загрузилось окно Telegram. Обнови страницу.'));
+    window.Telegram.Login.auth({client_id:8838736979,lang:'ru',scope:['profile']}, result => {
+      if (!result?.id_token) return reject(new Error('Вход через Telegram не завершён.'));
+      telegramSignIn({idToken:result.id_token}).then(resolve,reject);
+    });
   });
-  if (error) throw error;
 }
 
 // Pin each request to the account that opened the game, including during token refresh.

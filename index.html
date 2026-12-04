@@ -9,6 +9,8 @@
   <link rel="preload" as="image" href="assets/pixel/storyboards/02-food.png">
   <link rel="preload" as="image" href="assets/pixel/storyboards/03-play-sleep.png">
   <link rel="stylesheet" href="styles.css">
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="https://oauth.telegram.org/js/telegram-login.js?6"></script>
   <script defer src="vendor/supabase.js"></script>
   <script type="module" src="app.mjs"></script>
 </head>
@@ -20,18 +22,7 @@
       <h1>Мой Пиксель</h1>
       <p>Войди, чтобы играть с одним питомцем на телефоне и компьютере.</p>
       <button class="primary" id="telegram-login">Войти через Telegram</button>
-      <button class="secondary" id="previous-mode">Открыть прежнее сохранение</button>
     </section>
-    <form class="page welcome" id="link-form" hidden>
-      <h1>Открыть своего питомца</h1>
-      <label for="link-code">Код из браузера</label>
-      <p>Открой игру в Chrome со своим аккаунтом и нажми «Код для Telegram». Введи его здесь один раз.</p>
-      <input id="link-code" maxlength="16" required autocomplete="off" autocapitalize="characters" spellcheck="false">
-      <button class="primary" type="submit">Подключить питомца</button>
-      <button class="secondary" id="native-only" type="button">Играть с отдельным питомцем бота</button>
-    </form>
-    <button class="secondary" id="show-code" hidden>Код для Telegram</button>
-    <output id="pairing-code" hidden></output>
     <button class="secondary" id="account-exit" hidden>Выйти из аккаунта</button>
     <section class="page welcome" id="welcome" aria-labelledby="welcome-title" hidden>
       <h1 id="welcome-title">Знакомство</h1>
@@ -45,8 +36,7 @@
         <p class="error" id="name-error" role="status" hidden></p>
         <button class="primary" type="submit">Поселить</button>
       </form>
-      <button id="import-guest" type="button" class="secondary" hidden></button>
-      <p class="muted" id="save-hint">Твой питомец останется в этом браузере.</p>
+      <p class="muted" id="save-hint">Твой питомец сохранится в аккаунте Telegram.</p>
     </section>
 
     <section class="page home" id="home" aria-labelledby="home-title" hidden>
@@ -198,7 +188,6 @@
         </span>
       </label>
     </template>
-    <p class="storage-warning" id="storage-warning" role="status" hidden>Браузер заблокировал сохранение. После закрытия вкладки прогресс может потеряться.</p>
     <noscript>Включи JavaScript, чтобы поселить питомца.</noscript>
   </main>
 </body>
