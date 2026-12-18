@@ -17,7 +17,9 @@
 
 [Играть в браузере](https://belikwondernadya.github.io/Tamagochi/)
 
-Мобильное веб-приложение по макетам Figma. Внизу три вкладки — «Пиксель», «Кладовая» и «Домик». На первом экране можно играть, уложить питомца спать, открыть дневник и показать трюк после трёх игр. В кладовой можно выбрать угощение, а в домике — купить декор за листочки. Пиксельный персонаж, интерьеры и элементы интерфейса хранятся в `assets/pixel`.
+GitHub Pages публикует корень ветки `main`. Бот открывает этот же адрес. На сайте и в Telegram работает общая игра из `local/` с мини-играми, Кладовой, Домиком и дневником. На сайте выйти из аккаунта можно через дневник.
+
+В `account-game.mjs` данные питомца остаются в корне сохранения. Задания, первый день, фотографии и другие данные новой игры хранятся в поле `adventure`. Старые сохранения открываются с прежним питомцем. Локальный режим `/local/` хранит отдельный прогресс в браузере.
 
 Запустите локальный просмотр из папки проекта:
 
@@ -29,6 +31,6 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 В BotFather для Login Widget зарегистрируйте Redirect URI `https://belikwondernadya.github.io/Tamagochi/` и Trusted Origin `https://belikwondernadya.github.io`. Алгоритм RS256 или ES256, кнопка меню открывает URL игры. Для локального игрового теста используется опубликованный origin для авторизации.
 
-Проверки: `node tests/pet.test.mjs`, `node tests/day.test.mjs`, `node tests/telegram.test.mjs`.
+Для проверки игры и совместимости сохранений выполните `node --test tests/*.test.mjs`.
 
 Перед повторным деплоем функции создайте рядом с `index.ts` локальный файл `telegram-public-key.mjs` со строкой `export default "ПУБЛИЧНЫЙ_КЛЮЧ_В_HEX";`. Используйте production Ed25519 public key из раздела [Validating data for Third-Party Use](https://core.telegram.org/bots/webapps#validating-data-for-third-party-use). Включите этот файл в пакет Edge Function.

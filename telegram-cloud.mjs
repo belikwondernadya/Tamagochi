@@ -1,6 +1,6 @@
 import { readPet } from './pet.mjs';
 
-export function telegramCloud(restore, notice, request) {
+export function telegramCloud(restore, notice, request, decode = readPet) {
   let revision = 0;
   let pending = null;
   let busy = false;
@@ -9,7 +9,7 @@ export function telegramCloud(restore, notice, request) {
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(String(response.status));
     const row = await response.json();
-    const pet = readPet(JSON.stringify(row.pet));
+    const pet = decode(JSON.stringify(row.pet));
     if (!pet) throw new Error('invalid save');
     if (pending && !force) return pet;
     if (row.revision !== revision) restore(pet);

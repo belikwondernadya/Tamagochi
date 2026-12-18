@@ -1,7 +1,9 @@
 import { scenes } from './stories.mjs';
 import { done } from './game.mjs?v=cottage3';
 
-export const image = (name, cls = '') => `<img alt="" draggable="false" class="${cls}" src="art/${name}.svg">`;
+const art = new URL('./art/', import.meta.url);
+const pixel = new URL('../assets/pixel/', import.meta.url);
+export const image = (name, cls = '') => `<img alt="" draggable="false" class="${cls}" src="${art}${name}.svg">`;
 const layers = names => names.split(' ').map(name => image(name)).join('');
 const group = (cls, names) => `<span class="layers ${cls}">${layers(names)}</span>`;
 const bird = group('bird', 'SparrowFeet SparrowTail SparrowBody SparrowFace SparrowWing');
@@ -21,7 +23,7 @@ export function cat(pose = 'idle', x = 70, y = 280, size = 250) {
   const i = poses.indexOf(pose);
   const sheet = sheets[Math.floor(i / 4)];
   return `<span aria-hidden="true" class="cat ${pose}" style="left:${x}px;top:${y}px;width:${size}px;
-    --sheet:url(../assets/pixel/storyboards/${sheet}.png);--row:${i % 4 * 100 / 3}%;--speed:${durations[i]}s">
+    --sheet:url(${pixel}storyboards/${sheet}.png);--row:${i % 4 * 100 / 3}%;--speed:${durations[i]}s">
     ${pose === 'idle' ? group('hearts', 'heart heart2 star star2') : ''}
   </span>`;
 }
@@ -50,7 +52,7 @@ function plant(stage, pot) {
 export function decorIcon(id, cls = '') {
   const icon = { flower: 'Flower', rug: 'Rug', clock: 'Clock' }[id];
   return icon ? image(icon, cls) :
-    `<img alt="" draggable="false" class="${cls}" src="../assets/pixel/ui/${id}-card.png">`;
+    `<img alt="" draggable="false" class="${cls}" src="${pixel}ui/${id}-card.png">`;
 }
 
 export function decor(game, scene = 'home', purchased) {
@@ -62,7 +64,7 @@ export function decor(game, scene = 'home', purchased) {
     if (purchased === id && (id === 'rug' || id === 'flower')) continue;
     const cls = 'owned-' + id + (id === purchased ? ' just-bought' : '');
     html += id === 'wallpaper' || id === 'woodland'
-      ? `<img alt="" class="${cls}" src="../assets/pixel/ui/${id}-${scene}.png">`
+      ? `<img alt="" class="${cls}" src="${pixel}ui/${id}-${scene}.png">`
       : decorIcon(id, cls);
   }
   if (done(game, 'flower')) html += plant('bloom', game.pot);

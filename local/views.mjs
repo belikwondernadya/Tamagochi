@@ -1,7 +1,7 @@
 import { available, completedGroups, cottageItems, current, daily, done, need, pantryMeals, questList, story } from './game.mjs?v=cottage3';
 import { MATCH_SIZE, progress, songLight } from './minigames.mjs';
 import { quests, scenes } from './stories.mjs';
-import { background, box, cat, decor, decorIcon, icons, illustration, image, portrait, scarf } from './art.mjs?v=cottage3';
+import { background, box, cat, decor, decorIcon, icons, illustration, image, portrait, scarf } from './art.mjs?v=pages1';
 
 const escape = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const button = (cmd, label, cls = 'primary', attr = '') =>
