@@ -1,9 +1,10 @@
 import { auth, popupLogin, telegramSignIn, accountRequests } from './account-auth.mjs';
 import { telegramCloud } from './telegram-cloud.mjs';
 import { ACTIONS, DECOR, LEAF_PACK, MEALS, SLEEP_MS, TRICK_GAMES, advance, blocked, care, createPet, mood, readPet } from './pet.mjs';
-import { recordDayAction, refreshDay, storyFor } from './day.mjs';
+import { paletteAt, recordDayAction, refreshDay, storyFor } from './day.mjs';
 
 const find = selector => document.querySelector(selector);
+const app = find('.app');
 const gamePages = ['home', 'pantry', 'cottage'];
 const pages = Object.fromEntries(['welcome', ...gamePages, 'journal'].map(id => [id, find('#' + id)]));
 const scenes = Object.fromEntries(gamePages.map(id => [id, pages[id].querySelector('[data-scene]')]));
@@ -224,6 +225,8 @@ function renderHome(temporary, sleeping, remainingMs) {
 }
 
 function render(now = Date.now()) {
+  const palette = paletteAt(now);
+  if (app.dataset.palette !== palette) app.dataset.palette = palette;
   if (!pet || !page || page === 'welcome') return;
   if (page === 'journal') {
     renderJournal();
@@ -259,7 +262,10 @@ function tick(now = Date.now()) {
   const clock = performance.now();
   const elapsed = showing ? clock - previousTick : 0;
   previousTick = clock;
-  if (!pet) return;
+  if (!pet) {
+    render(now);
+    return;
+  }
   const result = advance(pet, now, elapsed);
   const progress = result.woke
     ? recordDayAction(result.pet, 'sleep', result.pet.events[0].at, TRICK_GAMES)
@@ -519,6 +525,7 @@ async function initializeAuth() {
     if (id) setTimeout(startTelegram,0);
   });
 }
+render();
 initializeAuth().catch(error => {
   cloudNotice(error.message || 'Не удалось войти. Повтори попытку.');
   const retry = find('#retry-cloud');

@@ -45,7 +45,7 @@ function validEvent(entry) {
     typeof entry.detail === 'string' && Number.isFinite(entry.at) && Math.abs(entry.at) <= 8.64e15);
 }
 
-export function readPet(raw) {
+export function readPet(raw, decor = DECOR) {
   try {
     const data = JSON.parse(raw);
     const pet = typeof data?.name === 'string' && createPet(data.name);
@@ -64,7 +64,7 @@ export function readPet(raw) {
     pet.demoPackClaimed = data.demoPackClaimed === true;
     if (Number.isSafeInteger(data.leaves)) pet.leaves = Math.max(0, data.leaves);
     pet.daily = readDay(data.daily);
-    if (Array.isArray(data.owned)) pet.owned = [...new Set(data.owned.filter(id => Object.hasOwn(DECOR, id)))];
+    if (Array.isArray(data.owned)) pet.owned = [...new Set(data.owned.filter(id => Object.hasOwn(decor, id)))];
     pet.lastFed = data.lastFed?.action === 'feed' && validEvent(data.lastFed)
       ? data.lastFed : pet.events.find(e => e.action === 'feed') || null;
     return pet;
@@ -82,13 +82,21 @@ function log(pet, action, detail, at) {
   };
 }
 
-export function advance(pet, now, visibleMs = 0) {
+// Derive ongoing effects from ownership so they also work for older saves.
+export function decorBonus(pet, decor, stat) {
+  return pet.owned.reduce((total, id) => {
+    const item = decor[id];
+    return item?.stat === stat ? total + item.bonus : total;
+  }, 0);
+}
+
+export function advance(pet, now, visibleMs = 0, decor = DECOR) {
   let next = pet;
   let elapsed = Math.max(0, visibleMs);
   if (pet.sleepUntil !== null) {
     if (now < pet.sleepUntil) return { pet, woke: false };
     elapsed = Math.min(elapsed, now - pet.sleepUntil);
-    const energy = clamp(pet.energy + 40);
+    const energy = clamp(pet.energy + 40 + decorBonus(pet, decor, 'energy'));
     next = log({ ...pet, energy, sleepUntil: null }, 'sleep',
       `Энергия ${pet.energy}% → ${energy}%`, pet.sleepUntil);
   }
@@ -114,33 +122,35 @@ export function mood(pet) {
   return low === pet.food ? 'hungry' : 'bored';
 }
 
-export function blocked(pet, action, item) {
+export function blocked(pet, action, item, decor = DECOR) {
   if (action === 'topUp') return pet.demoPackClaimed ? 'packClaimed' : null;
   if (pet.sleepUntil !== null) return 'sleeping';
   if (action === 'feed' && pet.food === 100) return 'full';
   if (action === 'play' && pet.energy < 15) return 'lowEnergy';
   if (action === 'sleep' && pet.energy === 100) return 'rested';
   if (action === 'trick' && pet.games < TRICK_GAMES) return 'lockedTrick';
-  if (action === 'buy' && Object.hasOwn(DECOR, item)) {
+  if (action === 'buy' && Object.hasOwn(decor, item)) {
     if (pet.owned.includes(item)) return 'owned';
-    if (pet.leaves < DECOR[item].price) return 'lowBalance';
+    if (pet.leaves < decor[item].price) return 'lowBalance';
   }
   return null;
 }
 
-export function care(pet, action, now, item) {
-  const reason = blocked(pet, action, item);
+export function care(pet, action, now, item, meals = MEALS, decor = DECOR) {
+  const reason = blocked(pet, action, item, decor);
   if (reason) return { pet, reason };
   switch (action) {
     case 'feed': {
       const meal = item ?? 'porridge';
-      if (!Object.hasOwn(MEALS, meal)) throw new RangeError(`Unknown meal: ${meal}`);
-      const { name, satiety } = MEALS[meal];
+      if (!Object.hasOwn(meals, meal)) throw new RangeError(`Unknown meal: ${meal}`);
+      const { name, satiety, price = 0 } = meals[meal];
+      if (pet.leaves < price) return { pet, reason: 'lowBalance' };
       const food = clamp(pet.food + satiety);
-      return { pet: log({ ...pet, food }, action, `${name} · сытость ${pet.food}% → ${food}%`, now) };
+      const cost = price ? ` · −${price} лист.` : '';
+      return { pet: log({ ...pet, food, leaves: pet.leaves - price }, action, `${name} · сытость ${pet.food}% → ${food}%${cost}`, now) };
     }
     case 'play': {
-      const joy = clamp(pet.joy + 25);
+      const joy = clamp(pet.joy + 25 + decorBonus(pet, decor, 'joy'));
       const energy = clamp(pet.energy - 15);
       const food = clamp(pet.food - 10);
       const games = Math.min(TRICK_GAMES, pet.games + 1);
@@ -156,10 +166,12 @@ export function care(pet, action, now, item) {
       return { pet: log(progress, action, `+${LEAF_PACK} листочков · демопополнение`, now) };
     }
     case 'buy': {
-      if (!Object.hasOwn(DECOR, item)) throw new RangeError(`Unknown decor: ${item}`);
-      const { name, price } = DECOR[item];
+      if (!Object.hasOwn(decor, item)) throw new RangeError(`Unknown decor: ${item}`);
+      const { name, price, stat, bonus } = decor[item];
       const leaves = pet.leaves - price;
-      return { pet: log({ ...pet, leaves, owned: [...pet.owned, item] },
+      const next = { ...pet, leaves, owned: [...pet.owned, item] };
+      if (stat) next[stat] = clamp(pet[stat] + bonus);
+      return { pet: log(next,
         action, `${name} · потрачено ${price} листочков`, now) };
     }
     default:

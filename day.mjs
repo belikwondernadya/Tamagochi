@@ -23,6 +23,11 @@ export function localDay(now) {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS);
 }
 
+export function paletteAt(now) {
+  const hour = new Date(now).getHours();
+  return hour >= 6 && hour < 18 ? 'azure' : 'blackberry';
+}
+
 export function readDay(data) {
   if (!Number.isSafeInteger(data?.first) || !Number.isSafeInteger(data.day) || data.day < data.first) return null;
   return {

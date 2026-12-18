@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
-import { localDay, recordDayAction, refreshDay, storyFor } from '../day.mjs';
+import { localDay, paletteAt, recordDayAction, refreshDay, storyFor } from '../day.mjs';
 import { advance, care, createPet, readPet, TRICK_GAMES } from '../pet.mjs';
 
 const date = new Date(2026, 11, 1, 23, 45).getTime();
 const tomorrow = new Date(2026, 11, 2, 0, 5).getTime();
 const third = new Date(2026, 11, 3, 10).getTime();
 const start = createPet('Пиксель');
+
+assert.equal(paletteAt(new Date(2026, 11, 1, 5, 59, 59)), 'blackberry');
+assert.equal(paletteAt(new Date(2026, 11, 1, 6)), 'azure');
+assert.equal(paletteAt(new Date(2026, 11, 1, 17, 59, 59)), 'azure');
+assert.equal(paletteAt(new Date(2026, 11, 1, 18)), 'blackberry');
+assert.equal(paletteAt(new Date(2026, 11, 2, 0)), 'blackberry');
 
 const refresh = (pet, now) => refreshDay(pet, now, TRICK_GAMES);
 const record = (pet, action, now) => recordDayAction(pet, action, now, TRICK_GAMES);
