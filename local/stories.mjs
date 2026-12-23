@@ -1,79 +1,41 @@
-// Choices, timers and mini-games lead to named scenes. A scene without transitions ends the quest.
+// Game entries lead to named results. Old story IDs remain valid checkpoints.
 export const quests = {
-  bird: {"title":"Наблюдатель у окна","desc":"Узнай воробья по пёрышку","tint":"#CFEFFF","start":"knock"},
-  scarf: {"title":"Первый шарф","desc":"Научи Пикселя трюку","tint":"#E4DCFF","start":"roll"},
-  rug: {"title":"Хранитель домика","desc":"Найди место для сна","tint":"#FFE3C0","start":"place"},
-  breakfast: {"title":"Завтрак у окна","desc":"Повтори первое угощение","tint":"#FFEBC7","start":"breakfast"},
-  flower: {"title":"Первый цветок","desc":"Вырасти цветок из зёрнышка","tint":"#D9F0D8","start":"find"},
-  seek: {"title":"Клубки в ряд","desc":"Три в ряд","tint":"#FFE3C0","start":"sortYarn","daily":true},
-  song: {"title":"Воробьиный хор","desc":"Повтори мелодию","tint":"#CFEFFF","start":"repeatChoir","daily":true},
-  rest: {"title":"Тихий вечер","desc":"Найди пары","tint":"#E4DCFF","start":"findPairs","daily":true},
+  bird: {"title":"Наблюдатель у окна","desc":"Найди воробья по образцу","tint":"#CFEFFF","start":"knock"},
+  scarf: {"title":"Первый шарф","desc":"Повтори узор на шарфе","tint":"#E4DCFF","start":"roll"},
+  rug: {"title":"Хранитель домика","desc":"Собери звёзды по пути","tint":"#FFE3C0","start":"place"},
+  breakfast: {"title":"Завтрак у окна","desc":"Поймай угощение","tint":"#FFEBC7","start":"breakfast"},
+  flower: {"title":"Первый цветок","desc":"Проведи воду к ростку","tint":"#D9F0D8","start":"find"},
+  seek: {"title":"Клубки в ряд","desc":"Три в ряд","tint":"#FFE3C0","start":"sortYarn","portrait":true},
+  song: {"title":"Воробьиный хор","desc":"Повтори мелодию","tint":"#CFEFFF","start":"repeatChoir","portrait":true},
+  rest: {"title":"Тихий вечер","desc":"Найди пары","tint":"#E4DCFF","start":"findPairs","portrait":true},
 };
 
-export const scenes = {
+// Each group lists equivalent checkpoints from the earlier branching stories.
+const checkpoints = {
+  bird: [['knock'], ['guest'], ['again']],
+  scarf: [['roll'], ['loop'], ['throw'], ['knit'], ['thread'], ['gift']],
+  rug: [['place'], ['paws'], ['soft'], ['nap','asleep']],
+  breakfast: [['breakfast']],
+  flower: [['find'], ['pot'], ['window','shelf'], ['sprout','leaves'], ['water'],
+    ['grains','yarn'], ['chirp','pull'], ['friends','caught'], ['bloom']],
+};
 
+function entries(key, win) {
+  return Object.fromEntries(checkpoints[key].flatMap((ids, stage) =>
+    ids.map(id => [id, { quest: key, mini: key, win, stage }])));
+}
+
+export const scenes = {
   // Наблюдатель у окна
-  knock: {
-    quest: 'bird', cat: ['anticipate', 154, 255, 194], step: 'Шаг 1 из 3',
-    line: 'Тук-тук! Ты тоже слышишь? Давай выглянем вместе!',
-    hint: 'Посмотри вместе с Пикселем, кто стучит в окно.',
-    choices: [["Посмотреть вместе","guest"]],
-  },
-  guest: {
-    quest: 'bird', cat: ['anticipate', 154, 255, 194], step: 'Шаг 2 из 3',
-    line: 'Воробей! Видишь белое пёрышко над глазом? Я его запомню.',
-    hint: 'Запомни белое пёрышко над глазом. По нему вы узнаете гостя.',
-    choices: [["Дождаться воробья","again"]],
-  },
-  again: {
-    quest: 'bird', cat: ['anticipate', 154, 255, 194], step: 'Шаг 3 из 3',
-    line: 'Я знаю этот стук! Скорее к окну, наш воробей вернулся!',
-    hint: 'Воробей снова на карнизе. Проверь, тот ли это гость.',
-    choices: [["Подойти к окну","feather"]],
-  },
+  ...entries('bird', 'feather'),
   feather: {
     quest: 'bird', cat: ['idle', 138, 248, 214],
-    line: 'Вон оно, белое пёрышко! Я подвинусь, чтобы тебе тоже было видно.',
+    line: 'Чик-чирик! А вот и наш воробей. Я узнал его даже в целой стайке!',
     hint: 'Пиксель узнал воробья и теперь сам зовёт тебя к окну.',
   },
 
   // Первый шарф
-  roll: {
-    quest: 'scarf', cat: ['play', 138, 240, 229], step: 'Шаг 1 из 6',
-    line: 'Помнишь нашу первую петельку? Катни мне клубок ещё раз!',
-    hint: 'Катни клубок Пикселю. Из первой петельки получится полоска.',
-    choices: [["Катнуть клубок","loop"]],
-  },
-  loop: {
-    quest: 'scarf', cat: ['trick', 138, 237, 228], step: 'Шаг 2 из 6',
-    line: 'Я подхватил нитку лапкой. Смотри, уже целая полоска!',
-    hint: 'Две петельки готовы. Помоги Пикселю закончить шарф.',
-    choices: [["Продолжить игру","throw"]],
-  },
-  throw: {
-    quest: 'scarf', cat: ['play', 138, 240, 229], step: 'Шаг 3 из 6',
-    line: 'Я сам принёс клубок. Ещё один бросок, и я кое-что тебе покажу!',
-    hint: 'Пиксель принёс клубок. Катни его ещё раз.',
-    choices: [["Катнуть клубок","knit"]],
-  },
-  knit: {
-    quest: 'scarf', cat: ['trick', 138, 237, 228], step: 'Шаг 4 из 6',
-    line: 'Получилось! Хочешь увидеть мой первый трюк?',
-    hint: 'Пора посмотреть, чему Пиксель научился за три игры.',
-    choices: [["Показать трюк","thread"]],
-  },
-  thread: {
-    quest: 'scarf', cat: ['trick', 138, 237, 228], step: 'Шаг 5 из 6',
-    line: 'Осталась одна полоска. Какую нитку мне взять?',
-    hint: 'Выбери цвет последней полоски на шарфе.',
-    choices: [["Лазурная нить","gift"],["Сиреневая нить","gift"]],
-  },
-  gift: {
-    quest: 'scarf', cat: ['idle', 138, 244, 221], step: 'Шаг 6 из 6',
-    line: 'Это тебе! Я сам связал этот шарф. Найдём ему место?',
-    hint: 'Найди в домике место для подарка Пикселя.',
-    choices: [["Повесить на кресло","hung"]],
-  },
+  ...entries('scarf', 'hung'),
   hung: {
     quest: 'scarf', cat: ['idle', 138, 248, 214],
     line: 'На кресле так красиво! Только поправлю бахрому… Вот!',
@@ -81,36 +43,7 @@ export const scenes = {
   },
 
   // Хранитель домика
-  place: {
-    quest: 'rug', cat: ['idle', 138, 248, 214], step: 'Шаг 1 из 4',
-    line: 'А давай постелим у кресла коврик? Я уже выбрал место!',
-    hint: 'Коврик останется в домике после задания.',
-    choices: [["Постелить за 50 листиков","paws"]],
-  },
-  paws: {
-    quest: 'rug', cat: ['rug', 107, 267, 202], step: 'Шаг 2 из 4',
-    line: 'Ой, щекотно! Попробую ещё одной лапкой…',
-    hint: 'Пиксель осторожно пробует коврик лапкой.',
-    after: 'soft',
-  },
-  soft: {
-    quest: 'rug', cat: ['idle', 107, 268, 187], step: 'Шаг 3 из 4',
-    line: 'Какой мягкий! Я тут немножко полежу, ладно?',
-    hint: 'Пиксель освоился. Помоги ему устроиться поудобнее.',
-    choices: [["Приготовиться ко сну","nap"]],
-  },
-  nap: {
-    quest: 'rug', cat: ['fall-asleep', 107, 269, 187], step: 'Шаг 4 из 4',
-    line: 'Зева-а-аю… Давай попробуем поспать на новом коврике?',
-    hint: 'Уложи Пикселя на коврик у кресла.',
-    choices: [["Уложить на коврик","asleep"]],
-  },
-  asleep: {
-    quest: 'rug', cat: ['sleep', 107, 270, 187], step: 'Шаг 4 из 4',
-    line: 'Мур-р-р… Мне здесь так тепло…',
-    hint: 'Тише, Пиксель засыпает. Подождём немного.',
-    after: 'rested',
-  },
+  ...entries('rug', 'rested'),
   rested: {
     quest: 'rug', cat: ['wake', 107, 257, 192],
     line: 'Я так сладко спал у кресла! Теперь это моё любимое место.',
@@ -118,12 +51,7 @@ export const scenes = {
   },
 
   // Завтрак у окна
-  breakfast: {
-    quest: 'breakfast', cat: ['hungry', 146, 240, 218], step: 'Любимое угощение',
-    line: 'Воробей уже здесь! Можно мне на завтрак то же, что и в первый день?',
-    hint: 'Повтори первый завтрак Пикселя. Воробей уже ждёт у окна.',
-    choices: [["Угостить как в первый день","favorite"]],
-  },
+  ...entries('breakfast', 'favorite'),
   apple: {
     quest: 'breakfast', cat: ['apple', 146, 240, 218],
     line: 'Хрум! Я сразу узнал эту дольку. Точно как в первый день!',
@@ -141,91 +69,7 @@ export const scenes = {
   },
 
   // Первый цветок
-  find: {
-    quest: 'flower', cat: ['anticipate', 151, 243, 210], step: 'Шаг 1 из 9',
-    line: 'Смотри, что воробей оставил на окошке! Посадим это зёрнышко?',
-    hint: 'Посади зёрнышко, которое воробей оставил на карнизе.',
-    choices: [["Посадить зёрнышко","pot"]],
-  },
-  pot: {
-    quest: 'flower', cat: ['idle', 138, 232, 233], step: 'Шаг 2 из 9',
-    line: 'Куда поставим горшок? У окна теплее, а полку видно с моего коврика.',
-    hint: 'Выбери, откуда Пиксель будет наблюдать за ростком.',
-    choices: [["На подоконник","window"],["На полку","shelf"]],
-  },
-  window: {
-    quest: 'flower', cat: ['anticipate', 151, 243, 210], step: 'Шаг 3 из 9',
-    line: 'Я пока посижу у окна. Вдруг росток выглянет, а я пропущу?',
-    hint: 'Горшок на подоконнике. Загляни к нему на следующее утро.',
-    choices: [["Проверить горшок утром","sprout"]],
-  },
-  shelf: {
-    quest: 'flower', cat: ['idle', 107, 265, 190], step: 'Шаг 3 из 9',
-    line: 'Отсюда всё видно! Я даже спать буду носом к полке.',
-    hint: 'Горшок на полке у кресла. Проверь, что изменится к утру.',
-    choices: [["Проверить горшок утром","leaves"]],
-  },
-  sprout: {
-    quest: 'flower', cat: ['anticipate', 151, 243, 210], step: 'Шаг 4 из 9',
-    line: 'Сюда, скорее! Мы с воробьём нашли два зелёных листочка.',
-    hint: 'На подоконнике появился росток. Ему пора дать немного воды.',
-    choices: [["Полить росток","water"]],
-  },
-  leaves: {
-    quest: 'flower', cat: ['wake', 138, 237, 228], step: 'Шаг 4 из 9',
-    line: 'Я только глазки открыл, а на полке уже два листочка! Польём?',
-    hint: 'На полке показались первые листочки. Полей росток.',
-    choices: [["Полить росток","water"]],
-  },
-  water: {
-    quest: 'flower', cat: ['idle', 138, 232, 233], step: 'Шаг 5 из 9',
-    line: 'Апчхи! Мне капля попала на нос. Что оставим здесь до утра?',
-    hint: 'Выбери, что оставить Пикселю на утро.',
-    choices: [["Зёрнышки","grains"],["Клубок","yarn"]],
-  },
-  grains: {
-    quest: 'flower', cat: ['fall-asleep', 138, 242, 219], step: 'Шаг 6 из 9',
-    line: 'Я разложил зёрнышки на две кучки. Вдруг он прилетит с другом?',
-    hint: 'Угощение готово. Пора посмотреть, кто прилетит к окну.',
-    choices: [["Встретить гостей","chirp"]],
-  },
-  yarn: {
-    quest: 'flower', cat: ['fall-asleep', 138, 242, 219], step: 'Шаг 6 из 9',
-    line: 'Я видел, куда укатился клубок. А вот скажу ли тебе… Мур!',
-    hint: 'Клубок спрятан. Поищи кончик нитки вместе с Пикселем.',
-    choices: [["Начать поиски","pull"]],
-  },
-  chirp: {
-    quest: 'flower', cat: ['anticipate', 151, 243, 210], step: 'Шаг 7 из 9',
-    line: 'Слышишь? Кто-то вторит нашему воробью. Давай тоже чирикнем!',
-    hint: 'За окном слышно два голоса. Поздоровайся с гостями.',
-    choices: [["Ответить «чирик!»","friends"]],
-  },
-  friends: {
-    quest: 'flower', cat: ['idle', 138, 232, 233], step: 'Шаг 8 из 9',
-    line: 'Их двое! Ой, а это что среди листьев? Кажется, завтра будет цветок!',
-    hint: 'Под листочком появился бутон. Проверь его утром.',
-    choices: [["Проверить бутон","bloom"]],
-  },
-  pull: {
-    quest: 'flower', cat: ['anticipate', 151, 243, 210], step: 'Шаг 7 из 9',
-    line: 'Я держу нитку лапкой. Потяни за другой конец!',
-    hint: 'Помоги котёнку поймать клубок за свободный конец нитки.',
-    choices: [["Потянуть за нитку","caught"]],
-  },
-  caught: {
-    quest: 'flower', cat: ['play', 138, 235, 234], step: 'Шаг 8 из 9',
-    line: 'Поймал! Ой, погоди… На нашем ростке розовый бутон!',
-    hint: 'Пока вы играли, на ростке появился бутон. Проверь его утром.',
-    choices: [["Проверить бутон","bloom"]],
-  },
-  bloom: {
-    quest: 'flower', cat: ['idle', 138, 232, 233], step: 'Шаг 9 из 9',
-    line: 'У нас расцвёл цветок! Сфотографируешь меня рядышком?',
-    hint: 'Сохрани в альбоме снимок Пикселя с первым цветком.',
-    choices: [["Сделать снимок","photo"]],
-  },
-
+  ...entries('flower', 'photo'),
   // Воробьиный хор
   repeatChoir: {
     quest: 'song', mini: 'song', win: 'concert',

@@ -1,5 +1,5 @@
-import { mountGame } from './app.mjs?v=pages1';
-import { SAVE, restore, start } from './game.mjs?v=cottage3';
+import { mountGame } from './app.mjs?v=daily8';
+import { SAVE, restore, start } from './game.mjs?v=daily8';
 
 const warning = document.querySelector('#warning');
 let storage = true;

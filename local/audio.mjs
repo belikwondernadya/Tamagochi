@@ -4,6 +4,11 @@ const backgrounds = {
   cottage: ['sun', .25],
   pantry: ['paws', .21],
   play: ['paws', .14],
+  bird: ['paws', .21],
+  scarf: ['paws', .21],
+  rug: ['paws', .21],
+  breakfast: ['paws', .21],
+  flower: ['paws', .21],
   match: ['paws', .14],
   pairs: ['paws', .14],
   song: null, // Keep both the demonstration and the player's turn clear.
@@ -125,7 +130,7 @@ export function setupAudio(root) {
     const background = backgrounds[scene];
     if (background) play('background', ...background);
     else stop('background', .18);
-    if (scene === 'pantry' && context) {
+    if ((scene === 'pantry' || scene === 'breakfast') && context) {
       for (const meal of Object.keys(biteAt)) load(meal);
       load('purr');
     }

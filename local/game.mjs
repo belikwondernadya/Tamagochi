@@ -1,11 +1,12 @@
 import { advance, care, createPet, readPet, decorBonus, DECOR, MEALS, TRICK_GAMES } from '../pet.mjs?v=cottage3';
 import { localDay } from '../day.mjs';
-import { quests, scenes } from './stories.mjs';
-import { roundWon } from './minigames.mjs';
+import { quests, scenes } from './stories.mjs?v=daily8';
+import { createRound, roundWon } from './minigames.mjs?v=daily8';
 
 export const SAVE = 'pixel-local-stories-v1';
-export const daily = Object.keys(quests).filter(key => quests[key].daily);
-export const story = Object.keys(quests).filter(key => !quests[key].daily);
+export const daily = Object.keys(quests);
+export const portraitGames = daily.filter(key => quests[key].portrait);
+export const story = daily.filter(key => !quests[key].portrait);
 const tutorial = ['meet', 'bowl', 'fed', 'yarn', 'loop', 'nap', 'wake', 'book'];
 export const NAP = 4000;
 export const pantryMeals = {
@@ -31,7 +32,7 @@ function morning(now) {
 export function start(now) {
   return {
     pet: { ...createPet('Пиксель'), food: 75, joy: 90 },
-    day: morning(now), steps: {}, completions: {}, photos: [], favorite: null,
+    day: morning(now), steps: {}, completions: {}, undated: {}, photos: [], favorite: null,
     intro: null, color: 'azure', pot: 'window', met: false,
   };
 }
@@ -43,21 +44,31 @@ export function restore(raw, now) {
   const game = start(now);
   game.pet = pet;
   game.day = data.day;
-  for (const key of [...story, ...daily]) {
-    const id = data.steps?.[key];
-    if (scenes[id]?.quest === key) game.steps[key] = id;
+  for (const key of story) {
+    const id = data.undated?.[key];
+    if (scenes[id]?.quest === key && isResult(id)) game.undated[key] = id;
   }
   for (const [date, entries] of Object.entries(data.completions ?? {})) {
     const day = Number(date);
     if (!Number.isInteger(day) || Math.abs(day) > 100_000_000 || String(day) !== date || day > game.day) continue;
-    for (const key of [...story, ...daily]) {
+    for (const key of daily) {
       const id = entries?.[key];
       if (scenes[id]?.quest === key && isResult(id)) recordCompletion(game, key, id, day);
     }
   }
-  // Old saves only retain the last game day's daily quest results.
+  // Old story wins stayed in steps forever. Only a dated win counts for today.
   for (const key of daily) {
-    if (done(game, key)) recordCompletion(game, key, current(game, key));
+    const id = game.completions[game.day]?.[key] ?? data.steps?.[key];
+    if (scenes[id]?.quest !== key) continue;
+    if (isResult(id) && !game.completions[game.day]?.[key]) {
+      if (story.includes(key)) {
+        if (!milestone(game, key)) game.undated[key] = id;
+        continue;
+      }
+      // The three original daily games always belonged to the saved day.
+      recordCompletion(game, key, id);
+    }
+    game.steps[key] = id;
   }
   game.intro = tutorial.includes(data.intro) ? data.intro : null;
   game.met = data.met === true;
@@ -73,7 +84,7 @@ export function tick(game, now, elapsed = 0) {
   const day = morning(now);
   const reset = day > game.day;
   if (reset) {
-    for (const key of daily) delete game.steps[key];
+    game.steps = {};
     game.day = day;
   }
   const result = advance(game.pet, now, elapsed, cottageItems);
@@ -94,12 +105,16 @@ export function current(game, key) {
 }
 
 export function done(game, key) {
-  return isResult(current(game, key));
+  return !!game.completions[game.day]?.[key];
+}
+
+export function milestone(game, key) {
+  return game.undated[key] ?? Object.values(game.completions).find(entries => entries[key])?.[key];
 }
 
 function isResult(id) {
   const scene = scenes[id];
-  return !scene.choices && !scene.after && !scene.win;
+  return !scene.mini;
 }
 
 function recordCompletion(game, key, id, day = game.day) {
@@ -107,17 +122,28 @@ function recordCompletion(game, key, id, day = game.day) {
   game.completions[day][key] = id;
 }
 
-function finish(game, key, id) {
-  recordCompletion(game, key, id);
-  game.pet.leaves += 10;
+export function questRound(game, key, replay = false) {
+  const scene = scenes[replay ? quests[key].start : current(game, key)];
+  return createRound(scene.mini, { stage: scene.stage, favorite: game.favorite });
 }
 
-export function completeRound(game, key, day, round) {
+export function completeRound(game, key, day, round, now = Date.now()) {
   const scene = scenes[current(game, key)];
-  if (day !== game.day || !scene.win || scene.mini !== round.kind || !roundWon(round)) return false;
-  game.steps[key] = scene.win;
+  if (day !== game.day || done(game, key) || !scene.win || scene.mini !== round.kind || !roundWon(round)) return false;
+  let result = scene.win;
+  if (key === 'scarf') game.pet.games = TRICK_GAMES;
+  if (key === 'rug') {
+    game.pet.energy = Math.min(100, game.pet.energy + 40 + decorBonus(game.pet, cottageItems, 'energy'));
+  }
+  if (key === 'breakfast') {
+    result = round.target;
+    const meal = { ...pantryMeals[result], price: 0 };
+    game.pet = care(game.pet, 'feed', now, result, { [result]: meal }).pet;
+  }
+  game.steps[key] = result;
   game.pet.joy = Math.min(100, game.pet.joy + decorBonus(game.pet, cottageItems, 'joy'));
-  finish(game, key, scene.win);
+  recordCompletion(game, key, result);
+  game.pet.leaves += 10;
   return true;
 }
 
@@ -125,19 +151,13 @@ export function completedGroups(game) {
   const groups = Object.entries(game.completions)
     .sort(([a], [b]) => Number(b) - Number(a))
     .map(([day, entries]) => ({ day: Number(day), keys: Object.keys(entries) }));
-  const dated = new Set(groups.flatMap(group => group.keys));
-  const undated = story.filter(key => done(game, key) && !dated.has(key));
+  const undated = Object.keys(game.undated);
   if (undated.length) groups.push({ day: null, keys: undated });
   return groups;
 }
 
-export function lock(game, key) {
-  if (key === 'breakfast' && !story.slice(0, 3).every(k => done(game, k))) return 'Заверши первые три истории';
-  if (key === 'flower' && !done(game, 'breakfast')) return 'Заверши «Завтрак у окна»';
-}
-
 export function questList(game, completed = false) {
-  return [...story, ...daily].filter(key => !lock(game, key) && done(game, key) === completed);
+  return daily.filter(key => done(game, key) === completed);
 }
 
 export function available(game) {
@@ -152,35 +172,12 @@ export function act(game, action, now, item) {
   if (action === 'feed') game.favorite ||= item;
 }
 
-// A saved terminal scene is also the reward receipt. Only move along its outgoing edges.
-export function choose(game, id, index, now) {
-  const scene = scenes[id];
-  const key = scene.quest;
-  if (lock(game, key) || current(game, key) !== id || done(game, key)) return;
-  let next = scene.after || scene.choices?.[index]?.[1];
-  if (!next) return;
-  if (id === 'place') {
-    if (game.pet.owned.includes('rug')) next = 'nap';
-    else if (act(game, 'buy', now, 'rug')) return 'Сначала накопи 50 листиков. Загляни в задания на сегодня!';
-  }
-  if (id === 'thread') game.color = index ? 'lilac' : 'azure';
-  if (id === 'pot') game.pot = next;
-  if (next === 'favorite') {
-    next = game.favorite || 'porridge';
-    // The story repeats a favourite breakfast without an unannounced purchase.
-    const breakfast = { ...pantryMeals[next], price: 0 };
-    game.pet = care(game.pet, 'feed', now, next, { [next]: breakfast }).pet;
-  }
-  if (next === 'hung') game.pet.games = TRICK_GAMES;
-  if (next === 'rested') {
-    game.pet.energy = Math.min(100, game.pet.energy + 40 + decorBonus(game.pet, cottageItems, 'energy'));
-  }
-  game.steps[key] = next;
-  if (done(game, key)) finish(game, key, next);
+export function canTakePhoto(game) {
+  return portraitGames.every(key => done(game, key));
 }
 
 export function takePhoto(game) {
-  if (!daily.every(k => done(game, k))) return false;
+  if (!canTakePhoto(game)) return false;
   if (!game.photos.includes(game.day)) game.photos.unshift(game.day);
   return true;
 }

@@ -321,16 +321,31 @@ button.next{width:358px;display:block}
 .roll{position:absolute;left:103px;top:410px}
 .roll img{width:62px}
 /* Quests */
-:is(.stories,.completed,.quest,.minigame) header{right:16px;top:28px}
-:is(.stories,.completed,.quest,.minigame) header .balance{margin-top:0}
+:is(.stories,.library,.completed,.quest,.minigame) header{right:16px;top:28px}
+:is(.stories,.library,.completed,.quest,.minigame) header .balance{margin-top:0}
 .close{position:relative;width:46px;height:46px}
 .close img{position:absolute;left:-9px;top:-5px}
 .tabs{top:97px;height:56px;border-radius:21px;padding:5px;gap:2px;background:#fffcedf2;box-shadow:0 4px 8px #18394a24}
-.tabs button{height:46px;padding:0}
+.tabs button{height:46px;padding:0;font-size:14px}
+.tabs button:nth-child(2){flex:.84}
+.tabs button:last-child{flex:1.13}
+.library .rows{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.game-card{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  min-height:149px;padding:9px 5px;background:#fffced;border-radius:20px;box-shadow:0 4px 8px #18394a2b;
+}
+.game-card .tile{position:relative;inset:auto;width:58px;height:53px}
+.game-card strong{display:grid;align-items:center;min-height:37px;font-size:16px;line-height:18px;text-wrap:balance}
+.game-card small{background:#e8e3fc;color:#493b7a;border-radius:20px;font-size:13px;padding:5px 10px}
+.game-card .bonus{height:28px}
 .rows{
   top:169px;bottom:26px;left:10px;right:10px;padding:5px 6px 12px;
   display:grid;align-content:start;gap:13px;overflow-y:auto;scrollbar-width:thin;
   overscroll-behavior:contain;touch-action:pan-y;
+}
+.daily-summary{
+  display:flex;justify-content:space-between;padding:9px 14px;border-radius:16px;
+  background:var(--nav);color:white;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;
 }
 .quest-group summary{
   min-height:44px;padding:12px;border-radius:12px;cursor:pointer;
@@ -351,7 +366,7 @@ button.next{width:358px;display:block}
 .arrow{right:12px;top:58px}
 .check{display:grid;place-items:center;width:36px;height:36px;right:30px;top:44px;border-radius:50%;background:#d4f3e5;color:#235d4c;font-size:22px}
 .rules{padding:18px;font-size:15px;color:white;text-align:center;background:#122942de;border-radius:18px}
-.album{background:#e2f3ed;padding:14px 18px;font-size:20px;font-weight:800}
+.album{height:auto;min-height:100px;background:#e2f3ed;padding:14px 18px;font-size:20px;font-weight:800}
 .album small{display:block;font-weight:700;font-size:15px;margin-top:6px;color:#446579}
 .album button{width:100%;height:40px;margin-top:5px}
 :is(.quest,.minigame,.portrait) h1{font-size:26px;line-height:1.04;text-wrap:balance}
@@ -484,6 +499,105 @@ button.next{width:358px;display:block}
 @keyframes piece-pop{50%{scale:1.14}}
 @keyframes match-clear{45%{scale:1.09;filter:brightness(1.15)}100%{scale:.68;opacity:.25}}
 @keyframes match-drop{from{translate:0 -8px;opacity:.55}}
+/* Story mini-games */
+.replay-actions{bottom:119px}
+.minigame .speech{font-size:15px;line-height:19px}
+.minigame .mini-grid{touch-action:manipulation}
+.game-sample{
+  position:absolute;bottom:calc(100% + 24px);left:41px;width:95px;height:90px;
+  background:#fffced;border-radius:22px;border:4px solid #ffc765;
+  display:grid;place-items:center;box-shadow:0 4px 10px #16244338;
+}
+.game-sample:after{
+  content:"";position:absolute;right:-12px;width:14px;height:14px;rotate:45deg;
+  background:#fffced;border-top:4px solid #ffc765;border-right:4px solid #ffc765;
+}
+.board-bird,.board-scarf{--columns:3}
+.board-bird .mini-grid{background:#fffae9;gap:8px}
+.board-bird .mini-grid button{
+  display:grid;place-items:center;aspect-ratio:1;border-radius:15px;
+  background:linear-gradient(#bfe6f5,#effbf6 75%,#c68b59 75% 81%,#966450 81% 85%,#b4d9d3 85%);
+  box-shadow:inset 0 0 0 2px #285c7e18;
+}
+.guest-bird{position:relative;display:block;width:85px;height:52px;pointer-events:none}
+.guest-bird .bird{width:72px;margin-left:14px}
+.guest-bird>img{position:absolute;left:1px;top:15px;width:25px;height:25px;object-fit:contain;filter:drop-shadow(0 1px 1px #25384955)}
+.guest-bird.right{transform:scaleX(-1)}
+.board-bird .found{outline:4px solid #388571;outline-offset:-3px}
+.found .guest-bird{animation:happy-hop .45s}
+.board-scarf .mini-grid{padding:15px 13px 13px;gap:12px 8px}
+.knitting{
+  grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);
+  border:5px solid #3c5971;border-radius:12px;overflow:hidden;background:#3c5971;
+  box-shadow:0 5px #cab9a2;
+}
+.knitting>span{
+  display:grid;place-items:center;height:44px;background:var(--thread);
+  border:1px dashed #71483144;box-shadow:inset 0 -4px #0001,inset 0 4px #fff3;
+}
+.knitting>span:nth-child(7n+4){border-inline:3px solid #3c59718f}
+.knitting img{width:26px;height:26px;object-fit:contain}
+.board-scarf .yarn-0{--thread:#ffb1ab}
+.board-scarf .yarn-1{--thread:#98e3cf}
+.board-scarf .yarn-2{--thread:#c8b3f3}
+.knitting .missing{background:#f5ebd8}
+.knitting .needle{background:white;outline:4px solid #ffab39;outline-offset:-4px;font-size:26px;animation:thread-light 1.4s ease-in-out infinite}
+@keyframes thread-light{50%{outline-color:#a14d16}}
+.board-scarf .mini-grid button{
+  position:relative;display:grid;place-items:center;background:var(--thread);border-radius:16px;
+  box-shadow:inset 0 -4px #0002,inset 0 3px #fff5;height:78px;
+}
+.board-scarf .mini-grid button img:first-child{width:62px;filter:saturate(2) hue-rotate(135deg)}
+.board-scarf .mini-grid button.yarn-1 img:first-child{filter:saturate(2) hue-rotate(-48deg)}
+.board-scarf .mini-grid button.yarn-2 img:first-child{filter:saturate(2) hue-rotate(55deg)}
+.board-scarf .mini-grid button img:last-child{
+  position:absolute;right:9px;bottom:10px;width:32px;height:32px;padding:4px;
+  border-radius:50%;background:#fffced;object-fit:contain;
+}
+.board-rug{--columns:5}
+.board-rug .mini-grid{gap:4px;background:#ffeac4}
+.board-rug .mini-grid button{
+  position:relative;aspect-ratio:1;border-radius:10px;background:#f8d29a;
+  box-shadow:inset 0 -3px #76391f1a;display:grid;place-items:center;
+}
+.board-rug .mini-grid button.near{background:#fff7d9;outline:2px solid #508376;outline-offset:-2px}
+.board-rug .blocked{background:#ddab7b}
+.board-rug .chair{position:relative;left:0;top:-2px;width:43px;height:53px;pointer-events:none}
+.board-rug .kitten{background:#ffac73}
+.kitten-face{width:60px;height:48px;background:url(../assets/pixel/storyboards/01-moods.png) -11px -7px/328px 328px no-repeat;image-rendering:pixelated}
+.board-rug .treasure img{width:38px;filter:drop-shadow(0 3px 0 #c27927);animation:float 2s infinite}
+.board-rug .bed img{width:55px}
+.board-breakfast .mini-grid{top:386px;gap:22px;padding:25px 16px 16px;grid-template-columns:1fr}
+.board-breakfast .game-sample{bottom:calc(100% + 46px)}
+.board-breakfast .game-sample img{width:70px;height:70px;object-fit:contain}
+.delivery,.basket{display:flex;align-items:center;justify-content:center}
+.delivery{gap:9px;background:#af7755;border-block:6px solid #865335;padding:13px 0}
+.plate{
+  width:90px;height:90px;border-radius:50%;background:#fffcf3;border:5px solid #a6d9cd;
+  display:grid;place-items:center;box-shadow:0 4px #6e554999,inset 0 3px #e4d7c6;
+}
+.plate.center{outline:5px solid #ffc045;outline-offset:3px}
+.plate img{width:68px;height:68px;object-fit:contain;animation:deliver .21s ease-out}
+@keyframes deliver{from{translate:18px 0;opacity:.5}}
+.caught .center img{animation:piece-pop .3s ease-out}
+.missed .center{outline-color:#de674e}
+.basket{gap:14px}
+.basket span{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#f0e2ce;box-shadow:inset 0 3px #e4d5ba}
+.basket img{width:48px;height:48px;object-fit:contain}
+.board-flower .mini-grid{--columns:4;gap:2px;background:#e4eed0}
+.board-flower .mini-grid button,.garden-rock{position:relative;display:grid;place-items:center;background:#b9dca4;aspect-ratio:1;border-radius:9px}
+.board-flower .mini-grid button[aria-disabled=false]:active{scale:.95}
+.board-flower .mini-grid button>svg:first-child{position:absolute;width:100%;height:100%;overflow:visible;pointer-events:none}
+.board-flower .mini-grid button>svg:first-child path{fill:none;stroke:#637c70;stroke-width:30;stroke-linejoin:round}
+.board-flower .mini-grid button>svg:first-child path+path{stroke:#fff4d8;stroke-width:21}
+.board-flower .mini-grid button.wet>svg:first-child path{stroke:#276479}
+.board-flower .mini-grid button.wet>svg:first-child path+path{stroke:#5edbff;animation:water-fill .26s ease-out}
+@keyframes water-fill{from{stroke:#99eafa}}
+.board-flower .garden-rock{background:#95be86}
+.garden-rock img{width:44px}
+.board-flower .drop,.board-flower .mini-grid button img{
+  position:relative;z-index:1;width:61px;height:61px;object-fit:contain;padding:4px;border-radius:50%;background:#fffcef;
+}
 /* Diary and photographs */
 .journal>h1{position:absolute;left:20px;top:28px}
 .journal h3{position:absolute;left:23px;top:82px;color:#355b55;font-weight:800}

@@ -1,3 +1,5 @@
+import { storyGames } from './story-games.mjs?v=daily8';
+
 export const MATCH_SIZE = 6;
 export const MATCH_GOAL = 18;
 export const PAIRS_GOAL = 6;
@@ -83,7 +85,8 @@ function dropPieces(board, matches, moved) {
   return next;
 }
 
-export function createRound(kind) {
+export function createRound(kind, options = {}) {
+  if (storyGames[kind]) return { kind, ...storyGames[kind].create(options) };
   if (kind === 'match') {
     return { kind, board: newBoard(), selected: null, preview: null, moved: new Set(), score: 0 };
   }
@@ -91,6 +94,7 @@ export function createRound(kind) {
     const cards = Array.from({ length: PAIRS_GOAL }, (_, i) => i);
     return { kind, cards: shuffle([...cards, ...cards]), open: [], matched: [] };
   }
+  if (kind !== 'song') throw new RangeError('Unknown game');
   const sequence = Array.from({ length: FIRST_SEQUENCE + SONG_ROUNDS - 1 }, () => randomItem(4));
   for (let i = 2; i < sequence.length; i++) {
     if (sequence[i] === sequence[i - 1] && sequence[i] === sequence[i - 2]) {
@@ -194,6 +198,7 @@ function repeatNote(round, index) {
 export function playTile(round, index) {
   round.reaction = null;
   if (!Number.isInteger(index) || roundWon(round)) return false;
+  if (storyGames[round.kind]) return storyGames[round.kind].play(round, index);
   if (round.kind === 'match') return selectPiece(round, index);
   if (round.kind === 'pairs') return flipCard(round, index);
   return repeatNote(round, index);
@@ -205,6 +210,8 @@ export function songLight(round) {
 }
 
 export function nextBeat(round) {
+  if (roundWon(round)) return 0;
+  if (storyGames[round.kind]) return storyGames[round.kind].delay?.(round) ?? 0;
   if (round.kind === 'match' && round.preview) return 300;
   if (round.kind === 'pairs' && round.open.length === 2) return 950;
   if (round.kind === 'song' && round.flash !== null) return songLight(round) === null ? 250 : 650;
@@ -212,6 +219,10 @@ export function nextBeat(round) {
 }
 
 export function advanceRound(round) {
+  if (storyGames[round.kind]) {
+    if (nextBeat(round)) storyGames[round.kind].advance(round);
+    return;
+  }
   if (round.kind === 'match' && round.preview) settleBoard(round);
   if (round.kind === 'pairs' && round.open.length === 2) round.open = [];
   if (round.kind === 'song' && round.flash !== null) {
@@ -225,6 +236,7 @@ export function advanceRound(round) {
 }
 
 export function progress(round) {
+  if (storyGames[round.kind]) return storyGames[round.kind].progress(round);
   if (round.kind === 'match') return [round.score, MATCH_GOAL];
   if (round.kind === 'pairs') return [round.matched.length / 2, PAIRS_GOAL];
   return [round.level, SONG_ROUNDS];

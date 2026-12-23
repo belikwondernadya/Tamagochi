@@ -1,21 +1,29 @@
 import assert from 'node:assert/strict';
-import { act, available, choose, completeRound, completedGroups, current, daily, done, lock, need, questList, restore, start, story, takePhoto, tick } from '../local/game.mjs';
+import { act, available, questRound, completeRound, completedGroups, current, daily, done, milestone, need, portraitGames, questList, restore, start, story, takePhoto, tick } from '../local/game.mjs';
 import { adjacent, advanceRound, createRound, MATCH_SIZE, nextBeat, playTile, replaySong, roundWon, songLight } from '../local/minigames.mjs';
 import { scenes } from '../local/stories.mjs';
-import { room, roundControls } from '../local/views.mjs';
+import { winStory } from './story-rounds.mjs';
+import { journal, list, miniGame, room, roundControls, task } from '../local/views.mjs';
 
 const now = new Date(2026, 11, 17, 15).getTime();
 const before = new Date(2026, 11, 18, 5, 59).getTime();
 const morning = new Date(2026, 11, 18, 6).getTime();
 
-function finish(g, key, option = 0) {
-  assert.equal(lock(g, key), undefined);
-  for (let i = 0; i < 15 && !done(g, key); i++) {
-    const id = current(g, key);
-    choose(g, id, scenes[id].choices?.length === 2 ? option : 0, now);
-    assert.notEqual(current(g, key), id, id);
-  }
-  assert.ok(done(g, key));
+function finish(g, key) {
+  const r = questRound(g,key);
+  const leaves = g.pet.leaves;
+  assert.match(miniGame(g, key, r), /data-cmd="mini:/);
+  assert.equal(completeRound(g, key, g.day, r, now), false);
+  winStory(r);
+  assert.equal(completeRound(g, key, g.day - 1, r, now), false);
+  assert.equal(completeRound(g, key, g.day, r, now), true);
+  assert.ok(done(g,key));
+  assert.match(task(g,key), /data-cmd="replay"/);
+  assert.equal(completeRound(g, key, g.day, r, now), false);
+  const again = questRound(g, key, true);
+  winStory(again);
+  assert.equal(completeRound(g, key, g.day, again, now), false);
+  assert.equal(g.pet.leaves, leaves + 10);
 }
 
 function finishMini(g, key) {
@@ -23,7 +31,6 @@ function finishMini(g, key) {
   const round = createRound(scene.mini);
   const leaves = g.pet.leaves;
   assert.equal(completeRound(g, key, g.day, round), false);
-  choose(g, current(g, key), 0, now);
   assert.equal(done(g, key), false);
   if (round.kind === 'match') {
     while (!roundWon(round)) {
@@ -111,61 +118,100 @@ for (const [item, gain, price] of [['apple', 10, 0], ['cookie', 25, 3], ['porrid
   assert.equal(restore(JSON.stringify(hungry), now).pet.leaves, 12 - price);
   for (const option of [0,1]) {
     let g = start(now);
-    assert.equal(available(g), 6);
-    assert.deepEqual(questList(g), ['bird', 'scarf', 'rug', ...daily]);
+    assert.equal(available(g), 8);
+    assert.equal(list(g, 'library').match(/class="game-card"/g).length, 8);
+    assert.deepEqual(questList(g), daily);
     assert.deepEqual(questList(g, true), []);
     assert.equal(takePhoto(g), false);
-    choose(g, 'breakfast', 0, now);
     assert.equal(g.pet.leaves, 120);
     act(g, 'feed', now, item);
-    choose(g, 'knock', 0, now);
+    // A previous release saved the first choice and the selected decorations.
+    g.steps.bird = 'guest';
+    if (option) Object.assign(g, { color:'lilac', pot:'shelf' });
     g = restore(JSON.stringify(g), now);
     assert.equal(current(g, 'bird'), 'guest');
+    assert.equal(questRound(g, 'bird').score, 1);
     finish(g, 'bird');
     assert.deepEqual(questList(g, true), ['bird']);
     assert.ok(!questList(g).includes('bird'));
-    for (const key of story) finish(g, key, option);
+    for (const key of story.slice(1)) finish(g, key);
+    assert.equal(g.pet.games, 3);
+    assert.deepEqual(g.pet.owned, []);
     assert.equal(g.pot, option ? 'shelf' : 'window');
     assert.equal(g.color, option ? 'lilac' : 'azure');
     assert.equal(g.steps.breakfast, item);
-    assert.equal(g.pet.leaves, 120 - price - 50 + 50);
+    assert.equal(g.pet.leaves, 120 - price + 50);
     assert.equal(available(g), 3);
-    for (const key of daily) finishMini(g, key);
+    const library = list(g, 'library');
+    assert.equal(library.match(/class="game-card"/g).length, 8);
+    assert.equal(library.match(/Сыграть ещё/g).length, 5);
+    assert.equal(library.match(/class="bonus"/g).length, 3);
+    for (const key of portraitGames) finishMini(g, key);
     assert.equal(available(g), 0);
-    assert.deepEqual(questList(g, true), [...story, ...daily]);
+    assert.deepEqual(questList(g, true), daily);
     const firstDay = g.day;
     const firstResults = { ...g.steps };
-    assert.deepEqual(completedGroups(g), [{ day: firstDay, keys: [...story, ...daily] }]);
+    assert.deepEqual(completedGroups(g), [{ day: firstDay, keys: daily }]);
     const oldSave = { ...g };
     delete oldSave.completions;
     const migrated = restore(JSON.stringify(oldSave), morning);
     assert.deepEqual(completedGroups(migrated), [
-      { day: firstDay, keys: daily }, { day: null, keys: story },
+      { day: firstDay, keys: portraitGames }, { day: null, keys: story },
     ]);
+    assert.deepEqual(questList(migrated), daily);
+    assert.equal(milestone(migrated, 'flower'), 'photo');
+    const historic = restore(JSON.stringify(migrated), morning);
+    assert.deepEqual(completedGroups(historic), completedGroups(migrated));
+    assert.match(list(historic, 'completed'), /quest:flower:past/);
     assert.equal(takePhoto(g), true);
     takePhoto(g);
     assert.equal(g.photos.length, 1);
-    choose(g, 'repeatChoir', 0, now);
-    choose(g, 'bloom', 0, now);
-    assert.equal(g.pet.leaves, 150 - price);
+    assert.equal(g.pet.leaves, 200 - price);
     g = restore(JSON.stringify(g), before);
     assert.equal(available(g), 0);
-    tick(g, morning);
-    assert.equal(available(g), 3);
+    const missingSteps = restore(JSON.stringify({ ...g, steps: {} }), before);
+    assert.equal(available(missingSteps), 0);
+    assert.deepEqual(missingSteps.steps, firstResults);
+    assert.match(list(g, 'stories'), /8 из 8/);
+    assert.equal(tick(g, morning).reset, true);
+    assert.equal(available(g), 8);
     assert.deepEqual(questList(g), daily);
-    assert.deepEqual(questList(g, true), story);
+    assert.deepEqual(questList(g, true), []);
+    assert.equal(takePhoto(g), false);
+    assert.match(list(g, 'stories'), /0 из 8.*06:00/);
+    assert.equal(list(g, 'library').match(/class="bonus"/g).length, 8);
+    assert.match(room(g, { page: 'home' }), /class="plant /);
+    assert.match(journal(g), /quest:flower:past/);
+    assert.equal(milestone(g, 'scarf'), 'hung');
+    assert.match(task(g, 'flower', null, 'photo'), /Играть за 10 листиков/);
+    // Previous releases carried the five permanent results into later days.
+    const permanent = restore(JSON.stringify({ ...g, steps: { ...firstResults, seek: null, song: null, rest: null } }), morning);
+    assert.deepEqual(questList(permanent), daily);
+    assert.deepEqual(completedGroups(permanent), [{ day: firstDay, keys: daily }]);
     assert.deepEqual(g.completions[firstDay], firstResults);
-    assert.equal(g.pet.leaves, 150 - price);
+    assert.equal(g.pet.leaves, 200 - price);
     assert.equal(g.photos.length, 1);
     assert.equal(current(g, 'seek'), 'sortYarn');
-    for (const key of daily) finishMini(g, key);
-    assert.equal(g.pet.leaves, 180 - price);
+    for (const key of portraitGames) finishMini(g, key);
+    assert.equal(takePhoto(g), true);
+    for (const key of [...story].reverse()) finish(g, key);
+    assert.equal(g.pet.leaves, 280 - price);
     g = restore(JSON.stringify(g), morning);
+    assert.equal(available(g), 0);
+    assert.equal(g.pet.leaves, 280 - price);
     assert.deepEqual(completedGroups(g), [
-      { day: firstDay + 1, keys: daily }, { day: firstDay, keys: [...story, ...daily] },
+      { day: firstDay + 1, keys: daily }, { day: firstDay, keys: daily },
     ]);
     assert.deepEqual(g.completions[firstDay], firstResults);
   }
+}
+for (const [id, scene] of Object.entries(scenes)) {
+  if (!story.includes(scene.quest) || !scene.mini) continue;
+  const old = start(now);
+  old.steps[scene.quest] = id;
+  const loaded = restore(JSON.stringify(old), now);
+  assert.equal(current(loaded, scene.quest), id);
+  winStory(questRound(loaded, scene.quest));
 }
 const shopper = start(now);
 shopper.pet.joy = 40;

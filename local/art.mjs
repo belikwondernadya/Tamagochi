@@ -1,5 +1,5 @@
-import { scenes } from './stories.mjs';
-import { done } from './game.mjs?v=cottage3';
+import { scenes } from './stories.mjs?v=daily8';
+import { milestone } from './game.mjs?v=daily8';
 
 const art = new URL('./art/', import.meta.url);
 const pixel = new URL('../assets/pixel/', import.meta.url);
@@ -7,7 +7,7 @@ export const image = (name, cls = '') => `<img alt="" draggable="false" class="$
 const layers = names => names.split(' ').map(name => image(name)).join('');
 const group = (cls, names) => `<span class="layers ${cls}">${layers(names)}</span>`;
 const bird = group('bird', 'SparrowFeet SparrowTail SparrowBody SparrowFace SparrowWing');
-const chair = group('chair', 'OakFeet Backrest FarArm ChairBase SeatCushion NearArm');
+export const chair = group('chair', 'OakFeet Backrest FarArm ChairBase SeatCushion NearArm');
 export const scarf = group('scarf', 'FringedEnds Vector MintStripes1 Vector1');
 export const icons = {
   bird, scarf, rug: image('mat'), breakfast: image('breakfast'), flower: image('bloom'),
@@ -67,7 +67,7 @@ export function decor(game, scene = 'home', purchased) {
       ? `<img alt="" class="${cls}" src="${pixel}ui/${id}-${scene}.png">`
       : decorIcon(id, cls);
   }
-  if (done(game, 'flower')) html += plant('bloom', game.pot);
+  if (milestone(game, 'flower')) html += plant('bloom', game.pot);
   return html + '</div>';
 }
 
@@ -78,27 +78,14 @@ function birds(count) {
 export function illustration(game, id) {
   const scene = scenes[id];
   const key = scene.quest;
-  const hasMat = ['soft', 'nap', 'asleep', 'rested'].includes(id) ||
-    ['breakfast', 'flower', 'rest', 'seek'].includes(key);
-  const hidden = ['yarn', 'pull'].includes(id);
-  const atWindow = ['guest', 'feather', 'sprout', 'chirp', 'bloom'].includes(id) || key === 'breakfast';
-  const withFriend = ['friends', 'choir', 'duet', 'concert'].includes(id);
-  const hanging = ['breakfast', 'flower'].includes(key) || id === 'hung';
-  const sleeping = key === 'rest';
-  let html = hidden ? image('Yarn', 'hidden-yarn') : '';
-  html += chair;
-  if (hasMat) html += image('carpet', 'carpet');
-  if (hanging || sleeping) html += `<span class="drape ${sleeping ? 'low' : ''} ${game.color}">${scarf}</span>`;
-  html += cat(...scene.cat);
-  if (id === 'gift') html += `<span class="drape gift ${game.color}">${scarf}</span>`;
-  html += birds(withFriend ? 2 : atWindow ? 1 : 0);
-  if (key === 'flower') {
-    const step = Number(scene.step.split(' ')[1]);
-    if (step === 1) html += image('star', 'glint');
-    else if (step === 2) html += plant('seed', 'window') + plant('seed', 'shelf');
-    else html += plant(step < 4 ? 'seed' : step < 8 ? 'sprout' : step < 9 ? 'bud' : 'bloom', game.pot);
+  let html = chair;
+  if (['rug', 'breakfast', 'rest', 'seek'].includes(key)) html += image('carpet', 'carpet');
+  if (['scarf','breakfast','rest'].includes(key)) {
+    html += `<span class="drape ${key === 'rest' ? 'low' : ''} ${game.color}">${scarf}</span>`;
   }
-  if (id === 'grains') html += '<span class="grains">•• •••</span>';
+  html += cat(...scene.cat);
+  if (['friends','choir','duet','concert'].includes(id)) html += birds(2);
+  if (key === 'bird' || key === 'breakfast') html += birds(1);
   return `<div class="illustration" aria-hidden="true">${html}</div>`;
 }
 

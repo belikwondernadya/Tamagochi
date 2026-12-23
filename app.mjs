@@ -1,7 +1,7 @@
-import { openAccountGame } from './account-game.mjs?v=pages1';
+import { openAccountGame } from './account-game.mjs?v=daily8';
 import { paletteAt } from './day.mjs?v=pages1';
-import { mountGame } from './local/app.mjs?v=pages1';
-import { background, cat, image } from './local/art.mjs?v=pages1';
+import { mountGame } from './local/app.mjs?v=daily8';
+import { background, cat, image } from './local/art.mjs?v=daily8';
 
 const root = document.querySelector('#game');
 const login = document.querySelector('#telegram-login');

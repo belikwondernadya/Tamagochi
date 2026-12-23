@@ -1,7 +1,8 @@
-import { available, completedGroups, cottageItems, current, daily, done, need, pantryMeals, questList, story } from './game.mjs?v=cottage3';
-import { MATCH_SIZE, progress, songLight } from './minigames.mjs';
-import { quests, scenes } from './stories.mjs';
-import { background, box, cat, decor, decorIcon, icons, illustration, image, portrait, scarf } from './art.mjs?v=pages1';
+import { boards } from './story-boards.mjs?v=daily8';
+import { available, canTakePhoto, completedGroups, cottageItems, current, daily, done, milestone, need, pantryMeals, questList, story } from './game.mjs?v=daily8';
+import { MATCH_SIZE, progress, songLight } from './minigames.mjs?v=daily8';
+import { quests, scenes } from './stories.mjs?v=daily8';
+import { background, box, cat, decor, decorIcon, icons, illustration, image, portrait, scarf } from './art.mjs?v=daily8';
 
 const escape = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const button = (cmd, label, cls = 'primary', attr = '') =>
@@ -163,16 +164,25 @@ function tile(key) {
   return `<span class="tile" style="background:${quests[key].tint}">${icons[key]}</span>`;
 }
 
-export function list(g, completed) {
+export function list(g, page) {
+  const completed = page === 'completed';
   const tabs = `<div class="tabs" role="group" aria-label="Список заданий">${[
-    ['stories', 'На сегодня', !completed], ['completed', 'Выполненные', completed],
-  ].map(([cmd, label, active]) =>
-    button(cmd, label, active ? 'primary' : '', `aria-pressed="${active}"`)).join('')}</div>`;
+    ['stories', 'На сегодня'], ['library', 'Все игры'], ['completed', 'Выполненные'],
+  ].map(([cmd, label]) =>
+    button(cmd, label, page === cmd ? 'primary' : '', `aria-pressed="${page === cmd}"`)).join('')}</div>`;
+  const top = background() + head(g, 'Задания', true) + tabs;
+  if (page === 'library') {
+    const cards = daily.map(key => {
+      const badge = done(g,key) ? '<small>↻ Сыграть ещё</small>' : bonus;
+      return button('quest:' + key, tile(key) + `<strong>${quests[key].title}</strong>` + badge, 'game-card');
+    });
+    return top + `<div class="rows" role="region" aria-label="Все игры">${cards.join('')}</div>`;
+  }
   const row = (key, day = null) => {
     const q = quests[key];
-    const result = g.completions[day]?.[key];
-    const hint = completed ? 'Награда получена' : g.steps[key] ? scenes[current(g,key)].step : q.desc;
-    const command = 'quest:' + key + (day === null ? '' : ':' + day);
+    const result = day === null ? g.undated[key] : g.completions[day]?.[key];
+    const hint = completed ? 'Награда получена' : q.desc;
+    const command = 'quest:' + key + (completed ? ':' + (day ?? 'past') : '');
     return button(command, tile(key) + `<strong>${scenes[result]?.title ?? q.title}</strong><small>${hint}</small>` +
       (completed ? '<b class="check" aria-hidden="true">✓</b>' : bonus) + image('arrow','arrow'), 'row');
   };
@@ -183,17 +193,19 @@ export function list(g, completed) {
         <div class="quest-group-rows">${keys.map(key => row(key, day)).join('')}</div>
       </details>`).join('')
     : questList(g).map(key => row(key)).join('');
-  const empty = `<p class="rules">${completed ? 'Здесь появятся выполненные задания.' : 'Все доступные задания выполнены.'}</p>`;
-  const photo = daily.every(k => done(g, k));
+  const empty = `<p class="rules">${completed ? 'Здесь появятся выполненные задания.' : 'Все задания выполнены! Повтори любимую игру во вкладке «Все игры».'}</p>`;
+  const summary = completed ? '' : `<div class="daily-summary"><span>Победы · ${daily.length - available(g)} из ${daily.length}</span><span>Обновление в 06:00</span></div>`;
+  const photo = canTakePhoto(g);
   const album = !completed || photo ? `<div class="album">Общий портрет${photo
     ? button('photo', g.photos.includes(g.day) ? 'Открыть общий снимок' : 'Сделать общий снимок')
-    : '<small>Выиграй во всех трёх мини-играх за день.</small>'}</div>` : '';
-  return background() + head(g,'Задания',true) + tabs +
-    `<div class="rows" role="region" aria-label="${completed ? 'Выполненные задания' : 'Задания на сегодня'}" tabindex="0">${rows || empty}${album}</div>`;
+    : '<small>Выиграй за день в «Клубках в ряд», «Воробьином хоре» и «Тихом вечере».</small>'}</div>` : '';
+  return top +
+    `<div class="rows" role="region" aria-label="${completed ? 'Выполненные задания' : 'Задания на сегодня'}" tabindex="0">${summary}${rows || empty}${album}</div>`;
 }
 
 const completionDate = new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeZone: 'UTC' });
-const finishButtons = (back = 'stories') => pair(button(back,'К заданиям','light'), button('home','В домик'));
+const backButton = back => button(back, back === 'library' ? 'К играм' : back === 'journal' ? 'В дневник' : 'К заданиям', 'light');
+const finishButtons = (back = 'stories') => pair(backButton(back), button('home','В домик'));
 
 function taskProgress(label, value, goal) {
   return `<div class="task-progress">
@@ -207,17 +219,18 @@ export function rewardBubble(amount) {
   return `<div class="reward-bubble" role="status">${image('Leaf')}+${amount} листиков</div>`;
 }
 
-export function task(g, key, error, archivedId) {
+export function task(g, key, error, archivedId, back = 'stories') {
   const q = quests[key], id = archivedId ?? current(g,key), scene = scenes[id];
-  const back = archivedId ? 'completed' : 'stories';
-  if (id === 'photo') return album(g,false,back);
-  const body = background() + head(g, scene.title ?? q.title, true) + speech(error || scene.line) + illustration(g,id);
-  if (archivedId || done(g,key)) return body + finishButtons(back);
-  const [step, total] = scene.step.match(/\d+/g) || [];
-  const meter = total ? taskProgress('Шаг', step, total) : '';
-  const options = scene.choices?.map(([label], i) =>
-    button('choice:' + i, id === 'place' && g.pet.owned.includes('rug') ? 'К коврику' : label, i ? 'light' : 'primary')).join('');
-  return body + meter + (options ? `<div class="pair">${options}</div>` : '');
+  const actions = [done(g, key) ? button('replay', 'Сыграть ещё') : button('quest:' + key, 'Играть за 10 листиков')];
+  if (key === 'scarf') actions.push(button('thread', g.color === 'azure' ? 'Сиреневая нить' : 'Лазурная нить', 'light'));
+  if (key === 'flower') actions.push(button('pot', g.pot === 'window' ? 'На полку' : 'К окну', 'light'));
+  if (key === 'rug' && !g.pet.owned.includes('rug')) {
+    actions.push(button('get-rug', 'Коврик за ' + cottageItems.rug.price + ' листиков', 'light'));
+  }
+  const actionRow = `<div class="pair replay-actions">${actions.join('')}</div>`;
+  if (id === 'photo') return album(g,false,back) + actionRow;
+  return background() + head(g, scene.title ?? q.title, true) + speech(error || scene.line) +
+    illustration(g,id) + actionRow + finishButtons(back);
 }
 
 const pieces = [
@@ -226,6 +239,11 @@ const pieces = [
 ];
 
 const miniDetails = {
+  bird: ['Найди такого же воробья. Смотри, куда повёрнут клюв!', 'Воробьи', 'Стайка воробьёв'],
+  scarf: ['Свяжи вторую половину зеркально. Подбери нить для пустой петли.', 'Петли', 'Узор шарфа'],
+  rug: ['Веди меня по соседним клеткам. Собери три звезды и дойди до коврика!', 'Путь', 'Дорога к коврику'],
+  breakfast: ['Жми «Поймать», когда угощение с картинки в центре!', 'Угощения', 'Завтрак'],
+  flower: ['Поворачивай трубки. Проведи воду от капли к ростку!', 'Вода', 'Полив цветка'],
   match: ['Меняй соседние фишки. Собери три одинаковые в ряд!', 'Фишки', 'Фишки на поле'],
   song: ['Повтори мелодию за воробьями!', 'Раунды', 'Кнопки воробьиного хора'],
   pairs: ['Найди все пары картинок!', 'Пары', 'Карточки'],
@@ -262,14 +280,15 @@ function songTiles(round) {
     `aria-disabled="${round.flash !== null}"`)).join('');
 }
 
-export function roundControls(round) {
+export function roundControls(round, back = 'stories') {
   const [, , boardLabel] = miniDetails[round.kind];
-  const tiles = round.kind === 'match' ? matchTiles(round) : round.kind === 'pairs' ? pairTiles(round) : songTiles(round);
+  const board = boards[round.kind];
+  const tiles = board ? board(round) : round.kind === 'match' ? matchTiles(round) : round.kind === 'pairs' ? pairTiles(round) : songTiles(round);
   const playback = round.kind === 'song'
     ? button('listen', 'Сыграть мелодию', 'primary',
       `aria-disabled="${round.flash !== null}" ${round.flash === null && !round.ready ? hint : ''}`) : '';
   return `<div class="mini-grid" role="group" aria-label="${boardLabel}">${tiles}</div>` +
-    pair(button('stories', 'К заданиям', 'light'), playback);
+    pair(backButton(back), playback);
 }
 
 export function spokenNote(round) {
@@ -281,13 +300,15 @@ export function roundMessage(round) {
   return round.message || miniDetails[round.kind][0];
 }
 
-export function miniGame(g, key, round) {
+export function miniGame(g, key, round, back = 'stories') {
   const q = quests[key];
   const [, label] = miniDetails[round.kind];
+  const kind = boards[round.kind] ? 'board-' + round.kind : round.kind;
+  const offset = ['breakfast', 'bird'].includes(round.kind) ? 48 : 0;
   return background() + head(g, q.title, true) + taskProgress(label, ...progress(round)) +
-    speech(roundMessage(round)) + cat('idle', 107, 185, 176) +
+    speech(roundMessage(round)) + cat('idle', 107 + offset, 185, 176) +
     (round.kind === 'song' ? '<span class="spoken-note" role="status"></span>' : '') +
-    `<div id="round-controls" class="${round.kind}">${roundControls(round)}</div>`;
+    `<div id="round-controls" class="${kind}">${roundControls(round, back)}</div>`;
 }
 
 export function album(g, groupPhoto, back) {
@@ -301,10 +322,11 @@ export function journal(g) {
   if (!g.met) entries.push(button('resume', g.intro ? 'Продолжить первый день' : 'Познакомиться с котёнком'));
   if (g.favorite) entries.push('<strong>Первое угощение</strong>' + pantryMeals[g.favorite].name);
   if (g.met || g.intro === 'book') entries.push('<strong>Первый день дома</strong>Клубок, первый сон и пробуждение рядом.');
-  for (const key of story) if (done(g, key)) {
-    entries.push('<strong>' + quests[key].title + '</strong>' + scenes[current(g,key)].hint);
+  for (const key of story) {
+    const id = milestone(g, key);
+    if (id) entries.push('<strong>' + quests[key].title + '</strong>' + scenes[id].hint);
   }
-  if (done(g,'flower')) entries.push(button('quest:flower','Наш первый цветок','light'));
+  if (milestone(g,'flower')) entries.push(button('quest:flower:past','Наш первый цветок','light'));
   if (g.photos.length) entries.push(button('portrait','Вся компания · ' + g.photos.length,'light'));
   for (const e of g.pet.events) entries.push('<small>' + new Date(e.at).toLocaleTimeString('ru', {hour:'2-digit',minute:'2-digit'}) + '</small>' + escape(e.detail));
   return '<h1>Наш дневник</h1><h3>' + name(g) + '</h3><div class="entries">' +

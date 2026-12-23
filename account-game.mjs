@@ -1,4 +1,4 @@
-import { start, restore } from './local/game.mjs?v=cottage3';
+import { start, restore } from './local/game.mjs?v=daily8';
 import { telegramCloud } from './telegram-cloud.mjs?v=pages1';
 
 // Keep the pet at the top level for save_account_pet and existing accounts.

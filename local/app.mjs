@@ -1,11 +1,11 @@
 import { paletteAt } from '../day.mjs?v=pages1';
 import { TRICK_GAMES } from '../pet.mjs?v=cottage3';
-import { act, choose, completeRound, cottageItems, current, done, lock, pantryMeals, takePhoto, tick } from './game.mjs?v=cottage3';
-import { advanceRound, createRound, MATCH_SIZE, nextBeat, playTile, progress, replaySong, songLight } from './minigames.mjs';
-import { quests, scenes } from './stories.mjs';
-import { petReaction } from './art.mjs?v=pages1';
-import { setupAudio } from './audio.mjs?v=meals1';
-import { album, journal, list, miniGame, rewardBubble, room, roundControls, roundMessage, spokenNote, task } from './views.mjs?v=pages1';
+import { act, questRound, completeRound, cottageItems, current, done, milestone, pantryMeals, takePhoto, tick } from './game.mjs?v=daily8';
+import { advanceRound, MATCH_SIZE, nextBeat, playTile, progress, replaySong, roundWon, songLight } from './minigames.mjs?v=daily8';
+import { scenes } from './stories.mjs?v=daily8';
+import { petReaction } from './art.mjs?v=daily8';
+import { setupAudio } from './audio.mjs?v=daily8';
+import { album, journal, list, miniGame, rewardBubble, room, roundControls, roundMessage, spokenNote, task } from './views.mjs?v=daily8';
 
 const root = document.querySelector('#game');
 
@@ -36,7 +36,7 @@ export function mountGame(g, { first, persist, logout }) {
     const sleeping = g.pet.sleepUntil;
     const page = sleeping ? 'sleep' : ui.page;
     root.className = page;
-    if (page === 'stories' || page === 'completed') root.innerHTML = list(g, page === 'completed');
+    if (['stories', 'library', 'completed'].includes(page)) root.innerHTML = list(g, page);
     else if (page === 'journal') {
       root.innerHTML = journal(g);
       if (logout) {
@@ -49,27 +49,23 @@ export function mountGame(g, { first, persist, logout }) {
     }
     else if (page === 'portrait') root.innerHTML = album(g,true);
     else if (page === 'quest') {
-      const archivedId = g.completions[ui.questDay]?.[ui.quest];
+      const archivedId = ui.questDay === 'past' ? milestone(g, ui.quest) : g.completions[ui.questDay]?.[ui.quest];
       if (ui.questDay !== null && !archivedId) return go('completed');
       const id = archivedId ?? current(g, ui.quest);
-      if (scenes[id].mini) {
+      if (ui.replay || scenes[id].mini) {
         if (roundDay !== g.day) {
           rounds.clear();
           roundDay = g.day;
         }
-        if (!rounds.has(ui.quest)) rounds.set(ui.quest, createRound(scenes[id].mini));
-        const round = rounds.get(ui.quest);
+        if (!ui.replay && !rounds.has(ui.quest)) rounds.set(ui.quest, questRound(g, ui.quest));
+        const round = ui.replay || rounds.get(ui.quest);
         root.className = 'minigame';
-        root.innerHTML = miniGame(g, ui.quest, round);
+        root.innerHTML = miniGame(g, ui.quest, round, ui.back);
         scheduleRound(round);
         return;
       }
       if (id === 'photo') root.className = 'portrait';
-      root.innerHTML = task(g, ui.quest, ui.error, archivedId);
-      if (scenes[id].after) timer = setTimeout(() => {
-        if (update()) return;
-        advanceStory(id, 0, Date.now());
-      }, id === 'paws' ? 1600 : 3200);
+      root.innerHTML = task(g, ui.quest, ui.error, archivedId, ui.back);
     } else {
       root.innerHTML = room(g,ui);
       if (ui.reaction?.leaving) {
@@ -87,12 +83,6 @@ export function mountGame(g, { first, persist, logout }) {
     }
   }
 
-  function advanceStory(id, option, now) {
-    const before = g.pet.leaves;
-    ui.error = choose(g, id, option, now);
-    showQuestChange(before);
-  }
-
   function showQuestChange(before) {
     save();
     draw();
@@ -105,7 +95,7 @@ export function mountGame(g, { first, persist, logout }) {
   }
 
   function activeRound() {
-    if (root.className === 'minigame') return rounds.get(ui.quest);
+    if (root.className === 'minigame') return ui.replay || rounds.get(ui.quest);
   }
 
   function scheduleRound(round) {
@@ -136,8 +126,9 @@ export function mountGame(g, { first, persist, logout }) {
 
   function drawRound(round, reaction = null) {
     const before = g.pet.leaves;
-    if (completeRound(g, ui.quest, roundDay, round)) {
-      rounds.delete(ui.quest);
+    if (ui.replay ? roundWon(round) : completeRound(g, ui.quest, roundDay, round)) {
+      if (!ui.replay) rounds.delete(ui.quest);
+      ui.replay = null;
       showQuestChange(before);
       reactToMove('happy');
       return;
@@ -145,7 +136,7 @@ export function mountGame(g, { first, persist, logout }) {
     if (reaction) reactToMove(reaction);
     const controls = document.getElementById('round-controls');
     const command = controls.contains(document.activeElement) && document.activeElement.dataset.cmd;
-    controls.innerHTML = roundControls(round);
+    controls.innerHTML = roundControls(round, ui.back);
     if (command) controls.querySelector(`[data-cmd="${command}"]`)?.focus();
     const meter = document.getElementById('task-goal');
     const [value, goal] = progress(round);
@@ -160,8 +151,8 @@ export function mountGame(g, { first, persist, logout }) {
     scheduleRound(round);
   }
 
-  function go(page, reaction = null) {
-    Object.assign(ui, {page, reaction, meal: null, error: null});
+  function go(page, reaction = null, replay = null) {
+    Object.assign(ui, {page, reaction, meal: null, error: null, replay});
     save();
     draw();
   }
@@ -191,7 +182,7 @@ export function mountGame(g, { first, persist, logout }) {
       else home('Я выспался. Потянусь ещё чуть-чуть!', 'wake');
       return true;
     }
-    if (reset && ui.page === 'quest' && ui.questDay === null && quests[ui.quest].daily) {
+    if (reset && ui.page === 'quest' && ui.questDay === null) {
       go('stories');
       return true;
     }
@@ -234,14 +225,15 @@ export function mountGame(g, { first, persist, logout }) {
         url.searchParams.delete('first');
         history.replaceState(history.state, '', url);
         return home();
-      case 'journal': case 'pantry': case 'cottage': case 'completed': case 'stories': case 'portrait': return go(cmd);
+      case 'journal': case 'pantry': case 'cottage': case 'completed': case 'library': case 'stories': case 'portrait': return go(cmd);
       case 'quest': {
-        if (lock(g, value)) return;
+        if (ui.page !== 'quest') ui.back = ui.page;
         ui.quest = value;
-        ui.questDay = day === undefined ? null : Number(day);
+        ui.questDay = day ?? null;
         const round = rounds.get(value);
         if (round?.kind === 'song' && round.flash !== null) round.flash = -1;
-        go('quest');
+        const replay = ui.back === 'library' && done(g, value) ? questRound(g, value, true) : null;
+        go('quest', null, replay);
         root.querySelector('h1')?.focus();
         return;
       }
@@ -253,6 +245,8 @@ export function mountGame(g, { first, persist, logout }) {
           drawRound(round, round.reaction);
           if (round.kind === 'match' && round.preview) sound.swap();
           if (round.kind === 'pairs') sound.flip(round.reaction === 'happy');
+          if (round.kind === 'breakfast' && round.reaction === 'happy') sound.eat(round.target, false);
+          if (['flower', 'scarf', 'rug'].includes(round.kind)) sound.swap();
         }
         if (round.kind === 'song' && round.flash === null) sound.note(index);
         return;
@@ -262,11 +256,22 @@ export function mountGame(g, { first, persist, logout }) {
         if (round && replaySong(round)) drawRound(round);
         return;
       }
-      case 'choice': {
-        if (ui.questDay !== null) return;
-        const id = current(g, ui.quest);
-        return advanceStory(id, Number(value), now);
-      }
+      case 'replay':
+        ui.error = null;
+        ui.replay = questRound(g, ui.quest, true);
+        draw();
+        return;
+      case 'thread':
+        g.color = g.color === 'azure' ? 'lilac' : 'azure';
+        return go('quest');
+      case 'pot':
+        g.pot = g.pot === 'window' ? 'shelf' : 'window';
+        return go('quest');
+      case 'get-rug':
+        if (act(g, 'buy', now, 'rug')) ui.error = 'Не хватает листиков. Загляни в задания на сегодня!';
+        else ui.error = 'Спасибо! Теперь коврик у нас дома.';
+        save();
+        return draw();
       case 'photo':
         if (takePhoto(g)) go('portrait');
         return;
@@ -305,7 +310,7 @@ export function mountGame(g, { first, persist, logout }) {
         return go('cottage', {pose, line: cottageItems[value].line, purchased: value});
       }
       case 'trick':
-        if (done(g,'scarf')) g.pet.games = TRICK_GAMES;
+        if (milestone(g,'scarf')) g.pet.games = TRICK_GAMES;
         if (act(g,'trick',now)) return go('play');
         return home('Смотри, как ловко я накинул шарф!', 'trick');
       case 'play':
@@ -324,7 +329,7 @@ export function mountGame(g, { first, persist, logout }) {
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !g.pet.sleepUntil) {
-      if (activeRound()) return go('stories');
+      if (activeRound()) return go(ui.back);
       if (ui.page === 'first') ui.paused = true;
       return home();
     }
@@ -332,7 +337,7 @@ export function mountGame(g, { first, persist, logout }) {
     const tile = event.target.closest('button[data-cmd^="mini:"]');
     if (!round || !tile) return;
     const index = Number(tile.dataset.cmd.split(':')[1]);
-    const columns = round.kind === 'match' ? MATCH_SIZE : round.kind === 'pairs' ? 4 : 2;
+    const columns = { match:MATCH_SIZE, pairs:4, song:2, bird:3, scarf:3, flower:4, rug:5, breakfast:1 }[round.kind];
     const offsets = {
       ArrowUp: -columns, ArrowDown: columns,
       ArrowLeft: index % columns ? -1 : 0, ArrowRight: index % columns < columns - 1 ? 1 : 0,
@@ -358,9 +363,9 @@ export function mountGame(g, { first, persist, logout }) {
 
   return function replace(restored) {
     g = restored;
+    if (ui.replay && !done(g, ui.quest) && ui.questDay === null) ui.replay = null;
     previous = performance.now();
     ui.reaction = null;
-    if (ui.page === 'quest' && lock(g, ui.quest)) ui.page = 'stories';
     if (ui.page === 'first' && g.met) ui.page = 'home';
     if (ui.page !== 'first' || g.intro || g.met) draw();
   };
